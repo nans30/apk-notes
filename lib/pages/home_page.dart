@@ -73,7 +73,8 @@ class _HomePageState extends State<HomePage> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             } else if (snapshot.hasError) {
-              return Center(child: Text("Terjadi kesalahan: ${snapshot.error}"));
+              return Center(
+                  child: Text("Terjadi kesalahan: ${snapshot.error}"));
             } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
               return Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -115,8 +116,8 @@ class _HomePageState extends State<HomePage> {
                     decoration: const BoxDecoration(
                       color: Color(0xFF6A3EA1),
                       borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(12),
-                        bottomRight: Radius.circular(12),
+                        bottomLeft: Radius.circular(2),
+                        bottomRight: Radius.circular(2),
                       ),
                     ),
                     child: Row(
@@ -147,15 +148,10 @@ class _HomePageState extends State<HomePage> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
-                      child: GridView.builder(
+                      child: ListView.builder(
                         itemCount: notes.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
-                          childAspectRatio: 0.75,
-                        ),
+                        padding: const EdgeInsets.only(
+                            top: 16, left: 8, right: 8, bottom: 120),
                         itemBuilder: (context, index) {
                           final note = notes[index];
                           final categoryName =
@@ -164,120 +160,122 @@ class _HomePageState extends State<HomePage> {
                               Colors.grey.shade300;
                           final icon = categoryIcons[categoryName] ??
                               Icons.note_outlined;
-                          final bgColor = index % 2 == 0
-                              ? Colors.white
-                              : color.withOpacity(0.1);
 
                           return GestureDetector(
                             onTap: () async {
                               await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => NoteDetailPage(note: note),
-                                ),
+                                    builder: (_) => NoteDetailPage(note: note)),
                               );
                               _refreshNotes();
                             },
                             onLongPress: () {
                               showDialog(
                                 context: context,
-                                builder: (context) {
-                                  return AlertDialog(
-                                    title: const Text('Hapus Catatan?'),
-                                    content: const Text(
-                                        'Apakah Anda yakin ingin menghapus catatan ini?'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(context),
-                                        child: const Text('Batal'),
-                                      ),
-                                      TextButton(
-                                        onPressed: () async {
-                                          await DatabaseHelper.instance
-                                              .deleteNote(note.id!);
-                                          Navigator.pop(context);
-                                          _refreshNotes();
-                                        },
-                                        child: const Text('Hapus'),
-                                      ),
-                                    ],
-                                  );
-                                },
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Hapus Catatan?'),
+                                  content: const Text(
+                                      'Apakah Anda yakin ingin menghapus catatan ini?'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Batal'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () async {
+                                        await DatabaseHelper.instance
+                                            .deleteNote(note.id!);
+                                        Navigator.pop(context);
+                                        _refreshNotes();
+                                      },
+                                      child: const Text('Hapus'),
+                                    ),
+                                  ],
+                                ),
                               );
                             },
                             child: Container(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: bgColor,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: const [
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black12,
-                                    blurRadius: 4,
-                                    offset: Offset(0, 2),
+                                    color: Colors.black.withOpacity(0.05),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
-                              padding: const EdgeInsets.all(12),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(icon, color: color, size: 24),
-                                  const SizedBox(height: 8),
+                                  // Header bar: Icon kategori, judul, dan icon media
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          note.title,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if ((note.imagePath != null &&
+                                              note.imagePath!.isNotEmpty) ||
+                                          (note.audioPath != null &&
+                                              note.audioPath!.isNotEmpty))
+                                        Row(
+                                          children: [
+                                            if (note.imagePath != null &&
+                                                note.imagePath!.isNotEmpty)
+                                              const Icon(Icons.image_rounded,
+                                                  size: 18, color: Colors.grey),
+                                            if (note.audioPath != null &&
+                                                note.audioPath!.isNotEmpty)
+                                              const Padding(
+                                                padding:
+                                                    EdgeInsets.only(left: 4),
+                                                child: Icon(Icons.mic,
+                                                    size: 18,
+                                                    color: Colors.grey),
+                                              ),
+                                          ],
+                                        ),
+                                    ],
+                                  ),
+
+                                  const SizedBox(height: 10),
+
+                                  // Isi catatan
                                   Text(
-                                    note.title,
+                                    note.content,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
+                                        fontSize: 14, color: Colors.black87),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(height: 6),
-                                  if (note.imagePath != null &&
-                                      note.imagePath!.isNotEmpty)
-                                    Flexible(
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Image.file(
-                                          File(note.imagePath!),
-                                          width: double.infinity,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  if (note.audioPath != null &&
-                                      note.audioPath!.isNotEmpty)
-                                    IconButton(
-                                      icon: const Icon(Icons.play_arrow),
-                                      onPressed: () =>
-                                          _playAudio(note.audioPath!),
-                                    ),
-                                  const SizedBox(height: 6),
-                                  Expanded(
-                                    child: Text(
-                                      note.content,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.black87,
-                                      ),
-                                      overflow: TextOverflow.fade,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
+
+                                  const SizedBox(height: 14),
+
+                                  // Kategori
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 4),
+                                        horizontal: 10, vertical: 6),
                                     decoration: BoxDecoration(
-                                      color: color,
-                                      borderRadius: BorderRadius.circular(8),
+                                      color: const Color(0xFF6A3EA1),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
-                                      categoryNames[note.categoryId] ??
-                                          'Unknown',
+                                      categoryName,
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Colors.white,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
