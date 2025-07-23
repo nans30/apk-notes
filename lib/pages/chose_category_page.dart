@@ -62,17 +62,17 @@ class _ChooseCategoryPageState extends State<ChooseCategoryPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('New Notes'),
-        leading: BackButton(color: Color(0xFF6A3EA1)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        leading: BackButton(color: Color.fromARGB(255, 254, 254, 254)),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
         elevation: 0,
       ),
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.black,
       body: _categories.isEmpty
           ? const Center(
               child: Text(
                 "No categories found.",
-                style: TextStyle(fontSize: 16, color: Colors.black54),
+                style: TextStyle(fontSize: 16, color: Colors.white),
               ),
             )
           : ListView(
@@ -81,9 +81,9 @@ class _ChooseCategoryPageState extends State<ChooseCategoryPage> {
                 const Text(
                   'What Do You Want to Note?',
                   style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white),
                 ),
                 const SizedBox(height: 20),
                 for (var category in _categories)

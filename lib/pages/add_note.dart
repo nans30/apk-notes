@@ -21,7 +21,7 @@ class AddNotePage extends StatefulWidget {
 class _AddNotePageState extends State<AddNotePage> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  final Color primaryColor = const Color(0xFF6D2DB7);
+  final Color primaryColor = const Color.fromARGB(255, 217, 215, 219);
 
   File? _imageFile;
   String? _audioPath;
@@ -82,20 +82,6 @@ class _AddNotePageState extends State<AddNotePage> {
     });
   }
 
-  Future<void> _pauseRecording() async {
-    await _audioRecorder.pause();
-    setState(() {
-      _isPaused = true;
-    });
-  }
-
-  Future<void> _resumeRecording() async {
-    await _audioRecorder.resume();
-    setState(() {
-      _isPaused = false;
-    });
-  }
-
   Future<void> _playRecording() async {
     if (_audioPath != null) {
       await _audioPlayer.setFilePath(_audioPath!);
@@ -110,8 +96,7 @@ class _AddNotePageState extends State<AddNotePage> {
     if (title.isEmpty && content.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Isi judul atau isi catatan terlebih dahulu'),
-        ),
+            content: Text('Isi judul atau isi catatan terlebih dahulu')),
       );
       return;
     }
@@ -126,105 +111,95 @@ class _AddNotePageState extends State<AddNotePage> {
     );
 
     await DatabaseHelper.instance.insertNote(note);
-
     Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Color.fromARGB(255, 0, 0, 0),
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        backgroundColor: Color.fromARGB(255, 0, 0, 0),
+        foregroundColor: Colors.white,
         elevation: 0,
-        title: const Text("Catatan", style: TextStyle(fontSize: 18)),
+        title: const Text("Edit Catatan", style: TextStyle(fontSize: 18)),
         centerTitle: false,
-        leading: const BackButton(color: Colors.black),
+        leading: const BackButton(color: Colors.white),
         actions: [
           IconButton(
-            icon: const Icon(Icons.save, color: Colors.black),
+            icon: const Icon(Icons.save, color: Colors.white),
             onPressed: _saveNote,
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            children: [
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    _getIconForCategory(widget.category.name),
-                    color: primaryColor,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    widget.category.name,
-                    style: TextStyle(
-                      color: primaryColor,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _titleController,
-                style: const TextStyle(
-                  fontSize: 24,
-                  color: Colors.black,
-                  fontWeight: FontWeight.bold,
-                ),
-                decoration: const InputDecoration(
-                  hintText: 'Judul',
-                  hintStyle: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  border: InputBorder.none,
-                ),
-              ),
-              TextField(
-                controller: _descriptionController,
-                style: const TextStyle(fontSize: 16, color: Colors.black87),
-                decoration: const InputDecoration(
-                  hintText: 'Catat sesuatu...',
-                  hintStyle: TextStyle(color: Colors.grey, fontSize: 16),
-                  border: InputBorder.none,
-                ),
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-              ),
-              if (_imageFile != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: Image.file(_imageFile!),
-                ),
-              if (_audioPath != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.play_arrow),
-                        onPressed: _playRecording,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _titleController,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
                       ),
-                      const Text("Play Recording"),
-                    ],
-                  ),
+                      decoration: const InputDecoration(
+                        hintText: 'Judul',
+                        hintStyle: TextStyle(
+                          color: Colors.grey,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        border: InputBorder.none,
+                      ),
+                    ),
+                    TextField(
+                      controller: _descriptionController,
+                      style:
+                          const TextStyle(fontSize: 16, color: Colors.white70),
+                      decoration: const InputDecoration(
+                        hintText: 'Catat sesuatu...',
+                        hintStyle: TextStyle(color: Colors.grey, fontSize: 16),
+                        border: InputBorder.none,
+                      ),
+                      maxLines: null,
+                      keyboardType: TextInputType.multiline,
+                    ),
+                    if (_imageFile != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16.0),
+                        child: Image.file(_imageFile!),
+                      ),
+                    if (_audioPath != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16.0),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.play_arrow),
+                              onPressed: _playRecording,
+                            ),
+                            const Text("Play Recording"),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-              const Spacer(),
-              _buildBottomBar(),
-            ],
-          ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: _buildBottomBar(),
+            ),
+          ],
         ),
       ),
     );
@@ -233,7 +208,7 @@ class _AddNotePageState extends State<AddNotePage> {
   Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      color: Colors.white,
+      color: Color.fromARGB(255, 0, 0, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [

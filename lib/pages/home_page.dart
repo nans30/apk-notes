@@ -2,11 +2,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:memory_apk/pages/note_detail_page.dart';
-import 'package:memory_apk/widgets/navbar.dart';
+
 import 'package:memory_apk/pages/chose_category_page.dart';
 import 'package:memory_apk/services/database_helper.dart';
 import 'package:memory_apk/models/note_model.dart';
 import 'package:memory_apk/utils/category_helper.dart';
+import 'package:intl/intl.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -15,12 +16,13 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+// aktif: 'Name' atau 'Date'
 class _HomePageState extends State<HomePage> {
   late Future<List<Note>> _notes;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   final Map<String, Color> categoryColors = {
-    'Interesting Idea': const Color(0xFF6A3EA1),
+    'Interesting Idea': const Color(0xFFFFAB91),
     'Buying Something': const Color(0xFFFFE082),
     'Goals': const Color(0xFFF8C715),
     'Guidance': const Color(0xFFCE3A54),
@@ -34,6 +36,8 @@ class _HomePageState extends State<HomePage> {
     'Guidance': Icons.menu_book_outlined,
     'Routine Tasks': Icons.check_box_outlined,
   };
+
+  String _selectedSort = 'Date';
 
   @override
   void initState() {
@@ -57,15 +61,13 @@ class _HomePageState extends State<HomePage> {
     try {
       await _audioPlayer.setFilePath(path);
       _audioPlayer.play();
-    } catch (e) {
-      // Handle error
-    }
+    } catch (e) {}
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F6FB),
+      backgroundColor: const Color(0xFF000000),
       body: SafeArea(
         child: FutureBuilder<List<Note>>(
           future: _notes,
@@ -74,17 +76,18 @@ class _HomePageState extends State<HomePage> {
               return const Center(child: CircularProgressIndicator());
             } else if (snapshot.hasError) {
               return Center(
-                  child: Text("Terjadi kesalahan: ${snapshot.error}"));
+                child: Text(
+                  "Terjadi kesalahan: ${snapshot.error}",
+                  style: const TextStyle(color: Colors.white),
+                ),
+              );
             } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
               return Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 30.0),
-                    child: Image.asset(
-                      'assets/image/model1.png',
-                      height: 220,
-                    ),
+                    child: Image.asset('assets/image/model1.png', height: 220),
                   ),
                   const SizedBox(height: 30),
                   const Text(
@@ -92,7 +95,7 @@ class _HomePageState extends State<HomePage> {
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -100,7 +103,7 @@ class _HomePageState extends State<HomePage> {
                     padding: EdgeInsets.symmetric(horizontal: 40.0),
                     child: Text(
                       'Every big step starts with a small step.\nNote your first idea and start your journey!',
-                      style: TextStyle(fontSize: 14, color: Colors.black54),
+                      style: TextStyle(fontSize: 14, color: Colors.white54),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -110,37 +113,111 @@ class _HomePageState extends State<HomePage> {
               final notes = snapshot.data!;
               return Column(
                 children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF6A3EA1),
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(2),
-                        bottomRight: Radius.circular(2),
-                      ),
-                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: const [
                               Text(
-                                "Get your Note Today!",
+                                'Welcome back,',
                                 style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
+                                    fontSize: 14, color: Colors.white54),
+                              ),
+                              Text(
+                                'Your Notes',
+                                style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white),
                               ),
                             ],
                           ),
                         ),
-                        Image.asset(
-                          'assets/image/model2.png',
-                          height: 100,
+                        IconButton(
+                          icon: const Icon(Icons.search, color: Colors.white),
+                          onPressed: () {},
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.settings, color: Colors.white),
+                          onPressed: () {},
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Center(
+                    child: SizedBox(
+                      width: 320, // atur lebar divider
+                      child: Divider(
+                        color: Color.fromARGB(255, 255, 255, 255),
+                        thickness: 0.3,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () =>
+                              setState(() => _selectedSort = 'Name'),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: _selectedSort == 'Name'
+                                ? const Color(0xFFFB6A00)
+                                : Colors.transparent,
+                            side: const BorderSide(color: Color(0xFFFB6A00)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
+                          child: Row(
+                            children: const [
+                              Text(
+                                'Name',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(
+                                Icons.swap_vert, // icon atas bawah gabung
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        OutlinedButton(
+                          onPressed: () =>
+                              setState(() => _selectedSort = 'Date'),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: _selectedSort == 'Date'
+                                ? const Color(0xFFFB6A00)
+                                : Colors.transparent,
+                            side: const BorderSide(color: Color(0xFFFB6A00)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
+                          child: Row(
+                            children: const [
+                              Text(
+                                'Date',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(
+                                Icons.calendar_today, // icon tanggal
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -148,12 +225,26 @@ class _HomePageState extends State<HomePage> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
-                      child: ListView.builder(
+                      child: GridView.builder(
                         itemCount: notes.length,
-                        padding: const EdgeInsets.only(
-                            top: 16, left: 8, right: 8, bottom: 120),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.95,
+                        ),
                         itemBuilder: (context, index) {
-                          final note = notes[index];
+                          final sortedNotes = [...notes];
+                          sortedNotes.sort((a, b) {
+                            if (_selectedSort == 'Name') {
+                              return a.title.compareTo(b.title);
+                            } else {
+                              return b.createdAt.compareTo(a.createdAt);
+                            }
+                          });
+
+                          final note = sortedNotes[index];
                           final categoryName =
                               categoryNames[note.categoryId] ?? 'Unknown';
                           final color = categoryColors[categoryName] ??
@@ -166,7 +257,8 @@ class _HomePageState extends State<HomePage> {
                               await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                    builder: (_) => NoteDetailPage(note: note)),
+                                  builder: (_) => NoteDetailPage(note: note),
+                                ),
                               );
                               _refreshNotes();
                             },
@@ -196,87 +288,43 @@ class _HomePageState extends State<HomePage> {
                               );
                             },
                             child: Container(
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: color,
                                 borderRadius: BorderRadius.circular(18),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Header bar: Icon kategori, judul, dan icon media
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          note.title,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      if ((note.imagePath != null &&
-                                              note.imagePath!.isNotEmpty) ||
-                                          (note.audioPath != null &&
-                                              note.audioPath!.isNotEmpty))
-                                        Row(
-                                          children: [
-                                            if (note.imagePath != null &&
-                                                note.imagePath!.isNotEmpty)
-                                              const Icon(Icons.image_rounded,
-                                                  size: 18, color: Colors.grey),
-                                            if (note.audioPath != null &&
-                                                note.audioPath!.isNotEmpty)
-                                              const Padding(
-                                                padding:
-                                                    EdgeInsets.only(left: 4),
-                                                child: Icon(Icons.mic,
-                                                    size: 18,
-                                                    color: Colors.grey),
-                                              ),
-                                          ],
-                                        ),
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 10),
-
-                                  // Isi catatan
                                   Text(
-                                    note.content,
+                                    note.title,
                                     style: const TextStyle(
-                                        fontSize: 14, color: Colors.black87),
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black,
+                                    ),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-
-                                  const SizedBox(height: 14),
-
-                                  // Kategori
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF6A3EA1),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
+                                  const SizedBox(height: 10),
+                                  Expanded(
                                     child: Text(
-                                      categoryName,
+                                      note.content,
                                       style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                        color: Colors.black87,
                                       ),
+                                      maxLines: 4,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    DateFormat('MMM dd, yyyy')
+                                        .format(note.createdAt),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.black54,
                                     ),
                                   ),
                                 ],
@@ -301,11 +349,9 @@ class _HomePageState extends State<HomePage> {
           );
           _refreshNotes();
         },
-        backgroundColor: const Color(0xFF6D2DB7),
+        backgroundColor: const Color(0xFFFB6A00),
         child: const Icon(Icons.add, size: 30),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: const Navbar(),
     );
   }
 }
