@@ -16,7 +16,6 @@ final Map<int, String> categoryNames = {
   5: 'Routine Tasks',
 };
 
-
 final Map<String, IconData> categoryIcons = {
   'Interesting Idea': Icons.lightbulb_outline,
   'Buying Something': Icons.shopping_cart_outlined,

@@ -1,10 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:memory_apk/pages/note_detail_page.dart';
 import 'package:memory_apk/widgets/navbar.dart';
 import 'package:memory_apk/pages/chose_category_page.dart';
 import 'package:memory_apk/services/database_helper.dart';
 import 'package:memory_apk/models/note_model.dart';
 import 'package:memory_apk/utils/category_helper.dart';
-import 'package:memory_apk/models/category_model.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -15,8 +17,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<List<Note>> _notes;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
-  // Warna untuk kategori
   final Map<String, Color> categoryColors = {
     'Interesting Idea': const Color(0xFF6A3EA1),
     'Buying Something': const Color(0xFFFFE082),
@@ -25,7 +27,6 @@ class _HomePageState extends State<HomePage> {
     'Routine Tasks': const Color(0xFFDEDC52),
   };
 
-  // Ikon untuk kategori
   final Map<String, IconData> categoryIcons = {
     'Interesting Idea': Icons.lightbulb_outline,
     'Buying Something': Icons.shopping_cart_outlined,
@@ -37,7 +38,28 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _notes = DatabaseHelper.instance.getNotes();
+    _refreshNotes();
+  }
+
+  void _refreshNotes() {
+    setState(() {
+      _notes = DatabaseHelper.instance.getNotes();
+    });
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _playAudio(String path) async {
+    try {
+      await _audioPlayer.setFilePath(path);
+      _audioPlayer.play();
+    } catch (e) {
+      // Handle error
+    }
   }
 
   @override
@@ -51,10 +73,8 @@ class _HomePageState extends State<HomePage> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             } else if (snapshot.hasError) {
-              return Center(
-                  child: Text("Terjadi kesalahan: ${snapshot.error}"));
+              return Center(child: Text("Terjadi kesalahan: ${snapshot.error}"));
             } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-              // Empty state UI
               return Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -89,7 +109,6 @@ class _HomePageState extends State<HomePage> {
               final notes = snapshot.data!;
               return Column(
                 children: [
-                  // Header
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
@@ -125,8 +144,6 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                   ),
-
-                  // Grid View of Notes
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
@@ -141,89 +158,131 @@ class _HomePageState extends State<HomePage> {
                         ),
                         itemBuilder: (context, index) {
                           final note = notes[index];
-
-// Ambil nama kategori dari ID
                           final categoryName =
                               categoryNames[note.categoryId] ?? 'Unknown';
-
-// Ambil warna dan ikon berdasarkan nama kategori
                           final color = categoryColors[categoryName] ??
                               Colors.grey.shade300;
                           final icon = categoryIcons[categoryName] ??
                               Icons.note_outlined;
-
-// Atur background
                           final bgColor = index % 2 == 0
                               ? Colors.white
                               : color.withOpacity(0.1);
 
-                          return Container(
-                            decoration: BoxDecoration(
-                              color: bgColor,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 4,
-                                  offset: Offset(0, 2),
+                          return GestureDetector(
+                            onTap: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => NoteDetailPage(note: note),
                                 ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(icon, color: color, size: 24),
-                                const SizedBox(height: 8),
-                                Text(
-                                  note.title,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                              );
+                              _refreshNotes();
+                            },
+                            onLongPress: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) {
+                                  return AlertDialog(
+                                    title: const Text('Hapus Catatan?'),
+                                    content: const Text(
+                                        'Apakah Anda yakin ingin menghapus catatan ini?'),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context),
+                                        child: const Text('Batal'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () async {
+                                          await DatabaseHelper.instance
+                                              .deleteNote(note.id!);
+                                          Navigator.pop(context);
+                                          _refreshNotes();
+                                        },
+                                        child: const Text('Hapus'),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: bgColor,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Colors.black12,
+                                    blurRadius: 4,
+                                    offset: Offset(0, 2),
                                   ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                if (note.imagePath != null &&
-                                    note.imagePath!.isNotEmpty)
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.asset(
-                                      note.imagePath!,
-                                      height: 80,
-                                      width: double.infinity,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                const SizedBox(height: 6),
-                                Expanded(
-                                  child: Text(
-                                    note.content,
+                                ],
+                              ),
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(icon, color: color, size: 24),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    note.title,
                                     style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.black87,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
                                     ),
-                                    overflow: TextOverflow.fade,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    categoryNames[note.categoryId] ?? 'Unknown',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white,
+                                  const SizedBox(height: 6),
+                                  if (note.imagePath != null &&
+                                      note.imagePath!.isNotEmpty)
+                                    Flexible(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.file(
+                                          File(note.imagePath!),
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                  if (note.audioPath != null &&
+                                      note.audioPath!.isNotEmpty)
+                                    IconButton(
+                                      icon: const Icon(Icons.play_arrow),
+                                      onPressed: () =>
+                                          _playAudio(note.audioPath!),
+                                    ),
+                                  const SizedBox(height: 6),
+                                  Expanded(
+                                    child: Text(
+                                      note.content,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.black87,
+                                      ),
+                                      overflow: TextOverflow.fade,
                                     ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      categoryNames[note.categoryId] ??
+                                          'Unknown',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           );
                         },
@@ -242,9 +301,7 @@ class _HomePageState extends State<HomePage> {
             context,
             MaterialPageRoute(builder: (_) => const ChooseCategoryPage()),
           );
-          setState(() {
-            _notes = DatabaseHelper.instance.getNotes();
-          });
+          _refreshNotes();
         },
         backgroundColor: const Color(0xFF6D2DB7),
         child: const Icon(Icons.add, size: 30),
