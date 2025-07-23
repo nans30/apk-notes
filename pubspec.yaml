@@ -1,0 +1,28 @@
+name: memory_apk
+description: A new Flutter project.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=2.19.6 <3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.2.6
+  path_provider: ^2.0.14
+  image_picker: ^1.0.4
+  permission_handler: ^11.0.1
+  record: ^5.0.4
+  just_audio: ^0.9.36
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/image/model1.png
+    - assets/image/model2.png
