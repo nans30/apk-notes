@@ -263,34 +263,8 @@ class _HomePageState extends State<HomePage> {
                               ),
                               const SizedBox(width: 8),
 
-                              // Date Sort
-                              OutlinedButton(
-                                onPressed: () =>
-                                    setState(() => _selectedSort = 'Date'),
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor: _selectedSort == 'Date'
-                                      ? const Color(0xFFFB6A00)
-                                      : Colors.transparent,
-                                  side: const BorderSide(
-                                      color: Color(0xFFFB6A00)),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20)),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: const [
-                                    Text('Date',
-                                        style: TextStyle(color: Colors.white)),
-                                    SizedBox(width: 4),
-                                    Icon(Icons.calendar_today,
-                                        color: Colors.white, size: 16),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-
-                              // Date Range Picker
-                              OutlinedButton(
+                              // Date Range Picker (renamed to "Date" + icon)
+                              OutlinedButton.icon(
                                 onPressed: () async {
                                   final picked = await showDateRangePicker(
                                     context: context,
@@ -298,7 +272,11 @@ class _HomePageState extends State<HomePage> {
                                     lastDate: DateTime(2100),
                                   );
                                   if (picked != null) {
-                                    setState(() => _selectedDateRange = picked);
+                                    setState(() {
+                                      _selectedDateRange = picked;
+                                      _selectedSort =
+                                          ''; // optional: reset sort
+                                    });
                                   }
                                 },
                                 style: OutlinedButton.styleFrom(
@@ -307,28 +285,41 @@ class _HomePageState extends State<HomePage> {
                                   shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(20)),
                                 ),
-                                child: const Text('Select Date Range',
+                                icon: const Icon(Icons.calendar_today,
+                                    color: Colors.white, size: 16),
+                                label: const Text('Date',
                                     style: TextStyle(color: Colors.white)),
                               ),
                               const SizedBox(width: 8),
 
                               // Dropdown Category
-                              DropdownButton<String>(
-                                value: _selectedCategory,
-                                hint: const Text('All Categories',
-                                    style: TextStyle(color: Colors.white)),
-                                dropdownColor: Colors.black87,
-                                style: const TextStyle(color: Colors.white),
-                                items: categoryNames.values.map((category) {
-                                  return DropdownMenuItem(
-                                    value: category,
-                                    child: Text(category,
-                                        style: const TextStyle(
-                                            color: Colors.white)),
-                                  );
-                                }).toList(),
-                                onChanged: (value) =>
-                                    setState(() => _selectedCategory = value),
+                              Container(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                      color: const Color(0xFFFB6A00)),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedCategory,
+                                    hint: const Text('Categories',
+                                        style: TextStyle(color: Colors.white)),
+                                    dropdownColor: Colors.black87,
+                                    style: const TextStyle(color: Colors.white),
+                                    items: categoryNames.values.map((category) {
+                                      return DropdownMenuItem(
+                                        value: category,
+                                        child: Text(category,
+                                            style: const TextStyle(
+                                                color: Colors.white)),
+                                      );
+                                    }).toList(),
+                                    onChanged: (value) => setState(
+                                        () => _selectedCategory = value),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -336,15 +327,17 @@ class _HomePageState extends State<HomePage> {
 
                         const SizedBox(height: 10),
 
-                        // Clear Filters button below
+                        // Clear Filters button
                         if (_selectedDateRange != null ||
                             _selectedCategory != null)
                           Align(
                             alignment: Alignment.centerLeft,
                             child: TextButton(
                               onPressed: _clearFilters,
-                              child: const Text('Clear Filters',
-                                  style: TextStyle(color: Colors.white70)),
+                              child: const Text(
+                                'Clear Filters',
+                                style: TextStyle(color: Colors.white70),
+                              ),
                             ),
                           ),
                       ],
