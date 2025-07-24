@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:memory_apk/pages/note_detail_page.dart';
-
 import 'package:memory_apk/pages/chose_category_page.dart';
 import 'package:memory_apk/services/database_helper.dart';
 import 'package:memory_apk/models/note_model.dart';
@@ -37,6 +36,9 @@ class _HomePageState extends State<HomePage> {
   };
 
   String _selectedSort = 'Date';
+  bool _isNameAsc = true;
+  DateTimeRange? _selectedDateRange;
+  String? _selectedCategory;
 
   @override
   void initState() {
@@ -85,6 +87,13 @@ class _HomePageState extends State<HomePage> {
     _refreshNotes();
   }
 
+  void _clearFilters() {
+    setState(() {
+      _selectedDateRange = null;
+      _selectedCategory = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -98,7 +107,7 @@ class _HomePageState extends State<HomePage> {
             } else if (snapshot.hasError) {
               return Center(
                 child: Text(
-                  "Terjadi kesalahan: ${snapshot.error}",
+                  "Terjadi kesalahan: \${snapshot.error}",
                   style: const TextStyle(color: Colors.white),
                 ),
               );
@@ -131,7 +140,26 @@ class _HomePageState extends State<HomePage> {
                 ],
               );
             } else {
-              final notes = snapshot.data!;
+              List<Note> notes = snapshot.data!;
+
+              // Apply filters
+              if (_selectedDateRange != null) {
+                notes = notes.where((note) {
+                  final date = note.createdAt;
+                  return date.isAfter(_selectedDateRange!.start
+                          .subtract(const Duration(days: 1))) &&
+                      date.isBefore(
+                          _selectedDateRange!.end.add(const Duration(days: 1)));
+                }).toList();
+              }
+
+              if (_selectedCategory != null) {
+                notes = notes.where((note) {
+                  final categoryName = categoryNames[note.categoryId];
+                  return categoryName == _selectedCategory;
+                }).toList();
+              }
+
               return Column(
                 children: [
                   Padding(
@@ -172,74 +200,153 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const Center(
                     child: SizedBox(
-                      width: 320, // atur lebar divider
+                      width: 320,
                       child: Divider(
-                        color: Color.fromARGB(255, 255, 255, 255),
-                        thickness: 0.3,
-                      ),
+                          color: Color.fromARGB(255, 255, 255, 255),
+                          thickness: 0.3),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        OutlinedButton(
-                          onPressed: () =>
-                              setState(() => _selectedSort = 'Name'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: _selectedSort == 'Name'
-                                ? const Color(0xFFFB6A00)
-                                : Colors.transparent,
-                            side: const BorderSide(color: Color(0xFFFB6A00)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
                           child: Row(
-                            children: const [
-                              Text(
-                                'Name',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(
-                                Icons.swap_vert, // icon atas bawah gabung
+                            children: [
+                              // Name Sort (A-Z / Z-A)
+                              PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  setState(() {
+                                    _selectedSort = 'Name';
+                                    _isNameAsc = value == 'A-Z';
+                                  });
+                                },
                                 color: Colors.white,
-                                size: 16,
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                      value: 'A-Z', child: Text('Sort A-Z')),
+                                  PopupMenuItem(
+                                      value: 'Z-A', child: Text('Sort Z-A')),
+                                ],
+                                child: OutlinedButton(
+                                  onPressed: null,
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: _selectedSort == 'Name'
+                                        ? const Color(0xFFFB6A00)
+                                        : Colors.transparent,
+                                    side: const BorderSide(
+                                        color: Color(0xFFFB6A00)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(20)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text('Name',
+                                          style:
+                                              TextStyle(color: Colors.white)),
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        _isNameAsc
+                                            ? Icons.arrow_upward
+                                            : Icons.arrow_downward,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // Date Sort
+                              OutlinedButton(
+                                onPressed: () =>
+                                    setState(() => _selectedSort = 'Date'),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: _selectedSort == 'Date'
+                                      ? const Color(0xFFFB6A00)
+                                      : Colors.transparent,
+                                  side: const BorderSide(
+                                      color: Color(0xFFFB6A00)),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Text('Date',
+                                        style: TextStyle(color: Colors.white)),
+                                    SizedBox(width: 4),
+                                    Icon(Icons.calendar_today,
+                                        color: Colors.white, size: 16),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // Date Range Picker
+                              OutlinedButton(
+                                onPressed: () async {
+                                  final picked = await showDateRangePicker(
+                                    context: context,
+                                    firstDate: DateTime(2000),
+                                    lastDate: DateTime(2100),
+                                  );
+                                  if (picked != null) {
+                                    setState(() => _selectedDateRange = picked);
+                                  }
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(
+                                      color: Color(0xFFFB6A00)),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20)),
+                                ),
+                                child: const Text('Select Date Range',
+                                    style: TextStyle(color: Colors.white)),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // Dropdown Category
+                              DropdownButton<String>(
+                                value: _selectedCategory,
+                                hint: const Text('All Categories',
+                                    style: TextStyle(color: Colors.white)),
+                                dropdownColor: Colors.black87,
+                                style: const TextStyle(color: Colors.white),
+                                items: categoryNames.values.map((category) {
+                                  return DropdownMenuItem(
+                                    value: category,
+                                    child: Text(category,
+                                        style: const TextStyle(
+                                            color: Colors.white)),
+                                  );
+                                }).toList(),
+                                onChanged: (value) =>
+                                    setState(() => _selectedCategory = value),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        OutlinedButton(
-                          onPressed: () =>
-                              setState(() => _selectedSort = 'Date'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: _selectedSort == 'Date'
-                                ? const Color(0xFFFB6A00)
-                                : Colors.transparent,
-                            side: const BorderSide(color: Color(0xFFFB6A00)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
+
+                        const SizedBox(height: 10),
+
+                        // Clear Filters button below
+                        if (_selectedDateRange != null ||
+                            _selectedCategory != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: _clearFilters,
+                              child: const Text('Clear Filters',
+                                  style: TextStyle(color: Colors.white70)),
                             ),
                           ),
-                          child: Row(
-                            children: const [
-                              Text(
-                                'Date',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(
-                                Icons.calendar_today, // icon tanggal
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -259,7 +366,9 @@ class _HomePageState extends State<HomePage> {
                           final sortedNotes = [...notes];
                           sortedNotes.sort((a, b) {
                             if (_selectedSort == 'Name') {
-                              return a.title.compareTo(b.title);
+                              return _isNameAsc
+                                  ? a.title.compareTo(b.title)
+                                  : b.title.compareTo(a.title);
                             } else {
                               return b.createdAt.compareTo(a.createdAt);
                             }
@@ -278,8 +387,7 @@ class _HomePageState extends State<HomePage> {
                               await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => NoteDetailPage(note: note),
-                                ),
+                                    builder: (_) => NoteDetailPage(note: note)),
                               );
                               _refreshNotes();
                             },
@@ -292,16 +400,14 @@ class _HomePageState extends State<HomePage> {
                                       'Apakah Anda yakin ingin menghapus catatan ini?'),
                                   actions: [
                                     TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: const Text('Batal'),
-                                    ),
+                                        onPressed: () => Navigator.pop(context),
+                                        child: const Text('Batal')),
                                     TextButton(
-                                      onPressed: () {
-                                        _deleteNote(note);
-                                        Navigator.pop(context);
-                                      },
-                                      child: const Text('Hapus'),
-                                    ),
+                                        onPressed: () {
+                                          _deleteNote(note);
+                                          Navigator.pop(context);
+                                        },
+                                        child: const Text('Hapus')),
                                   ],
                                 ),
                               );
@@ -318,10 +424,9 @@ class _HomePageState extends State<HomePage> {
                                   Text(
                                     note.title,
                                     style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black,
-                                    ),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -330,9 +435,7 @@ class _HomePageState extends State<HomePage> {
                                     child: Text(
                                       note.content,
                                       style: const TextStyle(
-                                        fontSize: 13,
-                                        color: Colors.black87,
-                                      ),
+                                          fontSize: 13, color: Colors.black87),
                                       maxLines: 4,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -342,9 +445,7 @@ class _HomePageState extends State<HomePage> {
                                     DateFormat('MMM dd, yyyy')
                                         .format(note.createdAt),
                                     style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.black54,
-                                    ),
+                                        fontSize: 11, color: Colors.black54),
                                   ),
                                 ],
                               ),

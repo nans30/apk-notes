@@ -151,8 +151,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                     ),
                     TextField(
                       controller: _descriptionController,
-                      style:
-                          const TextStyle(fontSize: 16, color: Colors.white70),
+                      style: const TextStyle(fontSize: 16, color: Colors.white),
                       decoration: const InputDecoration(
                         hintText: 'Catat sesuatu...',
                         hintStyle: TextStyle(color: Colors.grey, fontSize: 16),

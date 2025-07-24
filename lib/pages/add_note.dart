@@ -147,8 +147,7 @@ class _AddNotePageState extends State<AddNotePage> {
                     ),
                     TextField(
                       controller: _descriptionController,
-                      style:
-                          const TextStyle(fontSize: 16, color: Colors.white70),
+                      style: const TextStyle(fontSize: 16, color: Colors.white),
                       decoration: const InputDecoration(
                         hintText: 'Catat sesuatu...',
                         hintStyle: TextStyle(color: Colors.grey, fontSize: 16),
@@ -168,10 +167,12 @@ class _AddNotePageState extends State<AddNotePage> {
                         child: Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.play_arrow, color: Colors.white),
+                              icon: const Icon(Icons.play_arrow,
+                                  color: Colors.white),
                               onPressed: _playRecording,
                             ),
-                            const Text("Play Recording", style: TextStyle(color: Colors.white)),
+                            const Text("Play Recording",
+                                style: TextStyle(color: Colors.white)),
                           ],
                         ),
                       ),
