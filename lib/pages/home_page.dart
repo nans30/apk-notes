@@ -16,7 +16,6 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-// aktif: 'Name' atau 'Date'
 class _HomePageState extends State<HomePage> {
   late Future<List<Note>> _notes;
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -62,6 +61,28 @@ class _HomePageState extends State<HomePage> {
       await _audioPlayer.setFilePath(path);
       _audioPlayer.play();
     } catch (e) {}
+  }
+
+  void _deleteNote(Note note) async {
+    await DatabaseHelper.instance.deleteNote(note.id!);
+    _refreshNotes();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Note deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            _undoDelete(note);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _undoDelete(Note note) async {
+    await DatabaseHelper.instance.insertNote(note);
+    _refreshNotes();
   }
 
   @override
@@ -275,11 +296,9 @@ class _HomePageState extends State<HomePage> {
                                       child: const Text('Batal'),
                                     ),
                                     TextButton(
-                                      onPressed: () async {
-                                        await DatabaseHelper.instance
-                                            .deleteNote(note.id!);
+                                      onPressed: () {
+                                        _deleteNote(note);
                                         Navigator.pop(context);
-                                        _refreshNotes();
                                       },
                                       child: const Text('Hapus'),
                                     ),

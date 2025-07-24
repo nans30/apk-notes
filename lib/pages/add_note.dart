@@ -26,7 +26,6 @@ class _AddNotePageState extends State<AddNotePage> {
   File? _imageFile;
   String? _audioPath;
   bool _isRecording = false;
-  bool _isPaused = false;
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -34,24 +33,9 @@ class _AddNotePageState extends State<AddNotePage> {
   void dispose() {
     _audioRecorder.dispose();
     _audioPlayer.dispose();
+    _titleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
-  }
-
-  IconData _getIconForCategory(String category) {
-    switch (category) {
-      case 'Interesting Idea':
-        return Icons.lightbulb_outline;
-      case 'Buying Something':
-        return Icons.shopping_cart_outlined;
-      case 'Goals':
-        return Icons.star_border;
-      case 'Guidance':
-        return Icons.menu_book_outlined;
-      case 'Routine Tasks':
-        return Icons.task_outlined;
-      default:
-        return Icons.note;
-    }
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -117,10 +101,10 @@ class _AddNotePageState extends State<AddNotePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color.fromARGB(255, 0, 0, 0),
-      resizeToAvoidBottomInset: true,
+      backgroundColor: const Color.fromARGB(255, 0, 0, 0),
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        backgroundColor: Color.fromARGB(255, 0, 0, 0),
+        backgroundColor: const Color.fromARGB(255, 0, 0, 0),
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text("Edit Catatan", style: TextStyle(fontSize: 18)),
@@ -184,10 +168,10 @@ class _AddNotePageState extends State<AddNotePage> {
                         child: Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.play_arrow),
+                              icon: const Icon(Icons.play_arrow, color: Colors.white),
                               onPressed: _playRecording,
                             ),
-                            const Text("Play Recording"),
+                            const Text("Play Recording", style: TextStyle(color: Colors.white)),
                           ],
                         ),
                       ),
@@ -208,7 +192,7 @@ class _AddNotePageState extends State<AddNotePage> {
   Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      color: Color.fromARGB(255, 0, 0, 0),
+      color: const Color.fromARGB(255, 0, 0, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [

@@ -20,7 +20,7 @@ class NoteDetailPage extends StatefulWidget {
 class _NoteDetailPageState extends State<NoteDetailPage> {
   late TextEditingController _titleController;
   late TextEditingController _descriptionController;
-  final Color primaryColor = Color.fromARGB(255, 217, 215, 219);
+  final Color primaryColor = const Color.fromARGB(255, 217, 215, 219);
 
   File? _imageFile;
   String? _audioPath;
@@ -43,6 +43,8 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   void dispose() {
     _audioRecorder.dispose();
     _audioPlayer.dispose();
+    _titleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -103,10 +105,10 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color.fromARGB(255, 0, 0, 0),
-      resizeToAvoidBottomInset: true,
+      backgroundColor: const Color.fromARGB(255, 0, 0, 0),
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        backgroundColor: Color.fromARGB(255, 0, 0, 0),
+        backgroundColor: const Color.fromARGB(255, 0, 0, 0),
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text("Edit Catatan", style: TextStyle(fontSize: 18)),
@@ -170,10 +172,12 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                         child: Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.play_arrow),
+                              icon: const Icon(Icons.play_arrow,
+                                  color: Colors.white),
                               onPressed: _playRecording,
                             ),
-                            const Text("Play Recording"),
+                            const Text("Play Recording",
+                                style: TextStyle(color: Colors.white)),
                           ],
                         ),
                       ),
@@ -194,7 +198,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      color: Color.fromARGB(255, 0, 0, 0),
+      color: const Color.fromARGB(255, 0, 0, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
