@@ -26,8 +26,80 @@ class _AddNotePageState extends State<AddNotePage> {
   File? _imageFile;
   String? _audioPath;
   bool _isRecording = false;
+  bool _isSaved = false;
+  bool _isChanged = false;
+
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
+
+  final List<String> _undoStack = [];
+  final List<String> _redoStack = [];
+
+  final Map<String, String> categorySuggestions = {
+    'Interesting Idea': 'Write down your interesting idea here🛋️.',
+    'Buying Something': 'What do you want to buy today? ✨',
+    'Goals': 'What are your short-term or long-term goals? 🎯',
+    'Guidance': 'Write a quote or advice that inspires you. 💡',
+    'Routine Tasks': 'List your routine tasks to complete today. ✅',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    final suggestion = categorySuggestions[widget.category.name];
+    if (suggestion != null) {
+      _titleController.text = widget.category.name;
+      _descriptionController.text = suggestion;
+    }
+
+    _undoStack.add(_descriptionController.text);
+
+    _descriptionController.addListener(() {
+      if (_undoStack.isEmpty ||
+          _undoStack.last != _descriptionController.text) {
+        setState(() {
+          _undoStack.add(_descriptionController.text);
+          _isChanged = true;
+          _isSaved = false;
+        });
+      }
+    });
+
+    _titleController.addListener(() {
+      if (!_isChanged) {
+        setState(() {
+          _isChanged = true;
+          _isSaved = false;
+        });
+      }
+    });
+  }
+
+  void _undo() {
+    if (_undoStack.length > 1) {
+      setState(() {
+        _redoStack.add(_undoStack.removeLast());
+        final previous = _undoStack.last;
+        _descriptionController.text = previous;
+        _descriptionController.selection = TextSelection.fromPosition(
+          TextPosition(offset: previous.length),
+        );
+      });
+    }
+  }
+
+  void _redo() {
+    if (_redoStack.isNotEmpty) {
+      setState(() {
+        final next = _redoStack.removeLast();
+        _undoStack.add(next);
+        _descriptionController.text = next;
+        _descriptionController.selection = TextSelection.fromPosition(
+          TextPosition(offset: next.length),
+        );
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -43,6 +115,8 @@ class _AddNotePageState extends State<AddNotePage> {
     if (pickedFile != null) {
       setState(() {
         _imageFile = File(pickedFile.path);
+        _isChanged = true;
+        _isSaved = false;
       });
     }
   }
@@ -63,6 +137,8 @@ class _AddNotePageState extends State<AddNotePage> {
     setState(() {
       _isRecording = false;
       _audioPath = path;
+      _isChanged = true;
+      _isSaved = false;
     });
   }
 
@@ -79,15 +155,14 @@ class _AddNotePageState extends State<AddNotePage> {
 
     if (title.isEmpty && content.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Isi judul atau isi catatan terlebih dahulu')),
+        const SnackBar(content: Text('Isi judul atau deskripsi dulu ya!')),
       );
       return;
     }
 
     final note = Note(
-      title: title.isNotEmpty ? title : '(Tanpa Judul)',
-      content: content.isNotEmpty ? content : '(Tanpa Isi)',
+      title: title.isNotEmpty ? title : '(No Title)',
+      content: content.isNotEmpty ? content : '(No Content)',
       categoryId: widget.category.id!,
       imagePath: _imageFile?.path,
       audioPath: _audioPath,
@@ -95,7 +170,24 @@ class _AddNotePageState extends State<AddNotePage> {
     );
 
     await DatabaseHelper.instance.insertNote(note);
-    Navigator.pop(context, true);
+
+    if (!mounted) return;
+    setState(() {
+      _isSaved = true;
+      _isChanged = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Catatan berhasil disimpan')),
+    );
+  }
+
+  void _handleBack() {
+    if (_isSaved) {
+      Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+    } else {
+      Navigator.pop(context); // Kembali ke halaman kategori
+    }
   }
 
   @override
@@ -107,13 +199,27 @@ class _AddNotePageState extends State<AddNotePage> {
         backgroundColor: const Color.fromARGB(255, 0, 0, 0),
         foregroundColor: Colors.white,
         elevation: 0,
-        title: const Text("Edit Catatan", style: TextStyle(fontSize: 18)),
+        title: const Text("Add Note", style: TextStyle(fontSize: 18)),
         centerTitle: false,
-        leading: const BackButton(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _handleBack,
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.save, color: Colors.white),
-            onPressed: _saveNote,
+            icon: Icon(Icons.undo,
+                color: _undoStack.length > 1 ? Colors.white : Colors.grey),
+            onPressed: _undoStack.length > 1 ? _undo : null,
+          ),
+          IconButton(
+            icon: Icon(Icons.redo,
+                color: _redoStack.isNotEmpty ? Colors.white : Colors.grey),
+            onPressed: _redoStack.isNotEmpty ? _redo : null,
+          ),
+          IconButton(
+            icon: Icon(Icons.save,
+                color: _isChanged ? Colors.white : Colors.grey),
+            onPressed: _isChanged ? _saveNote : null,
           ),
           const SizedBox(width: 8),
         ],
@@ -136,7 +242,7 @@ class _AddNotePageState extends State<AddNotePage> {
                         fontWeight: FontWeight.bold,
                       ),
                       decoration: const InputDecoration(
-                        hintText: 'Judul',
+                        hintText: 'Title',
                         hintStyle: TextStyle(
                           color: Colors.grey,
                           fontSize: 24,
@@ -149,7 +255,7 @@ class _AddNotePageState extends State<AddNotePage> {
                       controller: _descriptionController,
                       style: const TextStyle(fontSize: 16, color: Colors.white),
                       decoration: const InputDecoration(
-                        hintText: 'Catat sesuatu...',
+                        hintText: 'Write something...',
                         hintStyle: TextStyle(color: Colors.grey, fontSize: 16),
                         border: InputBorder.none,
                       ),
@@ -249,10 +355,7 @@ class _BottomNavIcon extends StatelessWidget {
         children: [
           Icon(icon, color: color),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(color: color, fontSize: 12),
-          ),
+          Text(label, style: TextStyle(color: color, fontSize: 12)),
         ],
       ),
     );

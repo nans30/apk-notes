@@ -8,9 +8,10 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 import 'package:just_audio/just_audio.dart';
 
+// ... semua import tetap sama
+
 class NoteDetailPage extends StatefulWidget {
   final Note note;
-
   const NoteDetailPage({super.key, required this.note});
 
   @override
@@ -28,11 +29,41 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
+  final List<String> _undoStack = [];
+  final List<String> _redoStack = [];
+  bool _isChanged = false;
+  bool _isUndoing = false;
+
   @override
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.note.title);
     _descriptionController = TextEditingController(text: widget.note.content);
+
+    _undoStack.add(widget.note.content); // initial value
+
+    _descriptionController.addListener(() {
+      if (_isUndoing) return; // Jangan trigger saat undo/redo
+      final currentText = _descriptionController.text;
+
+      if (_undoStack.isEmpty || _undoStack.last != currentText) {
+        _undoStack.add(currentText);
+        _redoStack.clear(); // reset redo saat ada input baru
+        setState(() {
+          _isChanged = true;
+        });
+      }
+    });
+
+    _titleController.addListener(() {
+      final isTitleChanged = _titleController.text.trim() != widget.note.title;
+      if (isTitleChanged && !_isChanged) {
+        setState(() {
+          _isChanged = true;
+        });
+      }
+    });
+
     if (widget.note.imagePath != null) {
       _imageFile = File(widget.note.imagePath!);
     }
@@ -53,6 +84,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     if (pickedFile != null) {
       setState(() {
         _imageFile = File(pickedFile.path);
+        _isChanged = true;
       });
     }
   }
@@ -73,6 +105,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     setState(() {
       _isRecording = false;
       _audioPath = path;
+      _isChanged = true;
     });
   }
 
@@ -83,9 +116,50 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     }
   }
 
+  void _undo() {
+    if (_undoStack.length > 1) {
+      _isUndoing = true;
+      _redoStack.add(_undoStack.removeLast());
+      final previous = _undoStack.last;
+      _descriptionController.text = previous;
+      _descriptionController.selection =
+          TextSelection.collapsed(offset: previous.length);
+      _isUndoing = false;
+      setState(() {});
+    }
+  }
+
+  void _redo() {
+    if (_redoStack.isNotEmpty) {
+      _isUndoing = true;
+      final next = _redoStack.removeLast();
+      _undoStack.add(next);
+      _descriptionController.text = next;
+      _descriptionController.selection =
+          TextSelection.collapsed(offset: next.length);
+      _isUndoing = false;
+      setState(() {});
+    }
+  }
+
   Future<void> _updateNote() async {
     final title = _titleController.text.trim();
     final content = _descriptionController.text.trim();
+
+    final isTitleChanged = title != widget.note.title;
+    final isContentChanged = content != widget.note.content;
+    final isImageChanged = _imageFile?.path != widget.note.imagePath;
+    final isAudioChanged = _audioPath != widget.note.audioPath;
+
+    if (!isTitleChanged &&
+        !isContentChanged &&
+        !isImageChanged &&
+        !isAudioChanged) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tidak ada perubahan yang disimpan.')),
+      );
+      return;
+    }
 
     final updatedNote = Note(
       id: widget.note.id,
@@ -99,25 +173,41 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
 
     await DatabaseHelper.instance.updateNote(updatedNote);
 
-    Navigator.pop(context, true);
+    setState(() {
+      _isChanged = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Catatan berhasil disimpan')),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 0, 0, 0),
+      backgroundColor: Colors.black,
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        backgroundColor: const Color.fromARGB(255, 0, 0, 0),
+        backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text("Edit Catatan", style: TextStyle(fontSize: 18)),
-        centerTitle: false,
         leading: const BackButton(color: Colors.white),
         actions: [
           IconButton(
-            icon: const Icon(Icons.save, color: Colors.white),
-            onPressed: _updateNote,
+            icon: Icon(Icons.undo,
+                color: _undoStack.length > 1 ? Colors.white : Colors.grey),
+            onPressed: _undoStack.length > 1 ? _undo : null,
+          ),
+          IconButton(
+            icon: Icon(Icons.redo,
+                color: _redoStack.isNotEmpty ? Colors.white : Colors.grey),
+            onPressed: _redoStack.isNotEmpty ? _redo : null,
+          ),
+          IconButton(
+            icon: Icon(Icons.save,
+                color: _isChanged ? Colors.white : Colors.grey),
+            onPressed: _isChanged ? _updateNote : null,
           ),
           const SizedBox(width: 8),
         ],
@@ -141,11 +231,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                       ),
                       decoration: const InputDecoration(
                         hintText: 'Judul',
-                        hintStyle: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        hintStyle: TextStyle(color: Colors.grey),
                         border: InputBorder.none,
                       ),
                     ),
@@ -154,11 +240,10 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                       style: const TextStyle(fontSize: 16, color: Colors.white),
                       decoration: const InputDecoration(
                         hintText: 'Catat sesuatu...',
-                        hintStyle: TextStyle(color: Colors.grey, fontSize: 16),
+                        hintStyle: TextStyle(color: Colors.grey),
                         border: InputBorder.none,
                       ),
                       maxLines: null,
-                      keyboardType: TextInputType.multiline,
                     ),
                     if (_imageFile != null)
                       Padding(
@@ -197,7 +282,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      color: const Color.fromARGB(255, 0, 0, 0),
+      color: Colors.black,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
@@ -253,10 +338,7 @@ class _BottomNavIcon extends StatelessWidget {
         children: [
           Icon(icon, color: color),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(color: color, fontSize: 12),
-          ),
+          Text(label, style: TextStyle(color: color, fontSize: 12)),
         ],
       ),
     );

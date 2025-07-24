@@ -294,26 +294,31 @@ class _HomePageState extends State<HomePage> {
 
                               // Dropdown Category
                               Container(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 2),
                                 decoration: BoxDecoration(
                                   border: Border.all(
                                       color: const Color(0xFFFB6A00)),
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
+                                    isDense: true,
                                     value: _selectedCategory,
-                                    hint: const Text('Categories',
-                                        style: TextStyle(color: Colors.white)),
+                                    hint: const Text(
+                                      'Categories',
+                                      style: TextStyle(
+                                          color: Colors.white, fontSize: 12),
+                                    ),
                                     dropdownColor: Colors.black87,
-                                    style: const TextStyle(color: Colors.white),
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 12),
                                     items: categoryNames.values.map((category) {
                                       return DropdownMenuItem(
                                         value: category,
                                         child: Text(category,
-                                            style: const TextStyle(
-                                                color: Colors.white)),
+                                            style:
+                                                const TextStyle(fontSize: 12)),
                                       );
                                     }).toList(),
                                     onChanged: (value) => setState(
