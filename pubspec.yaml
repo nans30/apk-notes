@@ -12,10 +12,11 @@ dependencies:
   sqflite: ^2.2.6
   path_provider: ^2.0.14
   image_picker: ^1.0.4
-  permission_handler: ^11.0.1
-  record: ^5.0.4
+  permission_handler: ^10.2.0
+  record: ^5.0.4 # Menambahkan kembali record
   just_audio: ^0.9.36
-  intl: ^0.18.0  
+  intl: ^0.18.0
+  audio_waveforms: ^1.0.4
 
 dev_dependencies:
   flutter_test:

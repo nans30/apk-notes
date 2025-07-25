@@ -6,9 +6,7 @@ import 'package:memory_apk/services/database_helper.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
-import 'package:just_audio/just_audio.dart';
-
-// ... semua import tetap sama
+import 'package:audio_waveforms/audio_waveforms.dart';
 
 class NoteDetailPage extends StatefulWidget {
   final Note note;
@@ -27,7 +25,6 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   String? _audioPath;
   bool _isRecording = false;
   final AudioRecorder _audioRecorder = AudioRecorder();
-  final AudioPlayer _audioPlayer = AudioPlayer();
 
   final List<String> _undoStack = [];
   final List<String> _redoStack = [];
@@ -73,7 +70,6 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   @override
   void dispose() {
     _audioRecorder.dispose();
-    _audioPlayer.dispose();
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
@@ -107,13 +103,6 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
       _audioPath = path;
       _isChanged = true;
     });
-  }
-
-  Future<void> _playRecording() async {
-    if (_audioPath != null) {
-      await _audioPlayer.setFilePath(_audioPath!);
-      _audioPlayer.play();
-    }
   }
 
   void _undo() {
@@ -253,17 +242,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                     if (_audioPath != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 16.0),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.play_arrow,
-                                  color: Colors.white),
-                              onPressed: _playRecording,
-                            ),
-                            const Text("Play Recording",
-                                style: TextStyle(color: Colors.white)),
-                          ],
-                        ),
+                        child: AudioPlayerWidget(audioPath: _audioPath!),
                       ),
                   ],
                 ),
@@ -339,6 +318,90 @@ class _BottomNavIcon extends StatelessWidget {
           Icon(icon, color: color),
           const SizedBox(height: 4),
           Text(label, style: TextStyle(color: color, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class AudioPlayerWidget extends StatefulWidget {
+  final String audioPath;
+  const AudioPlayerWidget({super.key, required this.audioPath});
+
+  @override
+  State<AudioPlayerWidget> createState() => _AudioPlayerWidgetState();
+}
+
+class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
+  late final PlayerController _playerController;
+  bool _isPlaying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _playerController = PlayerController();
+    _preparePlayer();
+    _playerController.onPlayerStateChanged.listen((state) {
+      if (mounted) {
+        setState(() {
+          _isPlaying = state == PlayerState.playing;
+        });
+      }
+    });
+  }
+
+  Future<void> _preparePlayer() async {
+    await _playerController.preparePlayer(
+      path: widget.audioPath,
+      shouldExtractWaveform: true,
+      noOfSamples: 100, // Jumlah sampel untuk gelombang
+      volume: 1.0,
+    );
+  }
+
+  @override
+  void dispose() {
+    _playerController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _togglePlay() async {
+    if (_isPlaying) {
+      await _playerController.pausePlayer();
+    } else {
+      await _playerController.startPlayer(finishMode: FinishMode.pause);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade800,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(_isPlaying ? Icons.pause : Icons.play_arrow,
+                color: Colors.white),
+            onPressed: _togglePlay,
+          ),
+          Expanded(
+            child: AudioFileWaveforms(
+              size: const Size(double.infinity, 50.0),
+              playerController: _playerController,
+              enableSeekGesture: true,
+              waveformType: WaveformType.long,
+              waveformData: _playerController.waveformData,
+              playerWaveStyle: const PlayerWaveStyle(
+                fixedWaveColor: Colors.white54,
+                liveWaveColor: Colors.white,
+                spacing: 6,
+              ),
+            ),
+          ),
         ],
       ),
     );

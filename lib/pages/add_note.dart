@@ -6,8 +6,7 @@ import 'package:memory_apk/models/note_model.dart';
 import 'package:memory_apk/services/database_helper.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:record/record.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:audio_waveforms/audio_waveforms.dart';
 
 class AddNotePage extends StatefulWidget {
   final Category category;
@@ -29,8 +28,7 @@ class _AddNotePageState extends State<AddNotePage> {
   bool _isSaved = false;
   bool _isChanged = false;
 
-  final AudioRecorder _audioRecorder = AudioRecorder();
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  late final RecorderController _recorderController;
 
   final List<String> _undoStack = [];
   final List<String> _redoStack = [];
@@ -46,6 +44,7 @@ class _AddNotePageState extends State<AddNotePage> {
   @override
   void initState() {
     super.initState();
+    _recorderController = RecorderController();
     final suggestion = categorySuggestions[widget.category.name];
     if (suggestion != null) {
       _titleController.text = widget.category.name;
@@ -103,8 +102,7 @@ class _AddNotePageState extends State<AddNotePage> {
 
   @override
   void dispose() {
-    _audioRecorder.dispose();
-    _audioPlayer.dispose();
+    _recorderController.dispose();
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
@@ -125,7 +123,7 @@ class _AddNotePageState extends State<AddNotePage> {
     if (await Permission.microphone.request().isGranted) {
       final directory = await getApplicationDocumentsDirectory();
       final path = '${directory.path}/recording.m4a';
-      await _audioRecorder.start(const RecordConfig(), path: path);
+      await _recorderController.record(path: path);
       setState(() {
         _isRecording = true;
       });
@@ -133,20 +131,13 @@ class _AddNotePageState extends State<AddNotePage> {
   }
 
   Future<void> _stopRecording() async {
-    final path = await _audioRecorder.stop();
+    final path = await _recorderController.stop();
     setState(() {
       _isRecording = false;
       _audioPath = path;
       _isChanged = true;
       _isSaved = false;
     });
-  }
-
-  Future<void> _playRecording() async {
-    if (_audioPath != null) {
-      await _audioPlayer.setFilePath(_audioPath!);
-      _audioPlayer.play();
-    }
   }
 
   Future<void> _saveNote() async {
@@ -267,19 +258,13 @@ class _AddNotePageState extends State<AddNotePage> {
                         padding: const EdgeInsets.only(top: 16.0),
                         child: Image.file(_imageFile!),
                       ),
-                    if (_audioPath != null)
+                    if (_isRecording || _audioPath != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 16.0),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.play_arrow,
-                                  color: Colors.white),
-                              onPressed: _playRecording,
-                            ),
-                            const Text("Play Recording",
-                                style: TextStyle(color: Colors.white)),
-                          ],
+                        child: AudioRecorderWidget(
+                          recorderController: _recorderController,
+                          audioPath: _audioPath,
+                          isRecording: _isRecording,
                         ),
                       ),
                   ],
@@ -356,6 +341,118 @@ class _BottomNavIcon extends StatelessWidget {
           Icon(icon, color: color),
           const SizedBox(height: 4),
           Text(label, style: TextStyle(color: color, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class AudioRecorderWidget extends StatefulWidget {
+  final RecorderController recorderController;
+  final String? audioPath;
+  final bool isRecording;
+
+  const AudioRecorderWidget({
+    super.key,
+    required this.recorderController,
+    this.audioPath,
+    required this.isRecording,
+  });
+
+  @override
+  State<AudioRecorderWidget> createState() => _AudioRecorderWidgetState();
+}
+
+class _AudioRecorderWidgetState extends State<AudioRecorderWidget> {
+  late final PlayerController _playerController;
+  bool _isPlaying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _playerController = PlayerController();
+    if (widget.audioPath != null) {
+      _preparePlayer();
+    }
+    _playerController.onPlayerStateChanged.listen((state) {
+      if (mounted) {
+        setState(() {
+          _isPlaying = state == PlayerState.playing;
+        });
+      }
+    });
+  }
+
+  Future<void> _preparePlayer() async {
+    await _playerController.preparePlayer(
+      path: widget.audioPath!,
+      shouldExtractWaveform: true,
+      noOfSamples: 100,
+      volume: 1.0,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant AudioRecorderWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.audioPath != oldWidget.audioPath && widget.audioPath != null) {
+      _preparePlayer();
+    }
+  }
+
+  @override
+  void dispose() {
+    _playerController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _togglePlay() async {
+    if (_isPlaying) {
+      await _playerController.pausePlayer();
+    } else {
+      await _playerController.startPlayer(finishMode: FinishMode.pause);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade800,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          if (!widget.isRecording)
+            IconButton(
+              icon: Icon(_isPlaying ? Icons.pause : Icons.play_arrow,
+                  color: Colors.white),
+              onPressed: _togglePlay,
+            ),
+          Expanded(
+            child: widget.isRecording
+                ? AudioWaveforms(
+                    size: const Size(double.infinity, 50.0),
+                    recorderController: widget.recorderController,
+                    waveStyle: const WaveStyle(
+                      waveColor: Colors.white,
+                      extendWaveform: true,
+                      showMiddleLine: false,
+                    ),
+                  )
+                : AudioFileWaveforms(
+                    size: const Size(double.infinity, 50.0),
+                    playerController: _playerController,
+                    enableSeekGesture: true,
+                    waveformType: WaveformType.long,
+                    playerWaveStyle: const PlayerWaveStyle(
+                      fixedWaveColor: Colors.white54,
+                      liveWaveColor: Colors.white,
+                      spacing: 6,
+                    ),
+                  ),
+          ),
         ],
       ),
     );
