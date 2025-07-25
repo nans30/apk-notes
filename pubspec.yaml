@@ -13,11 +13,11 @@ dependencies:
   path_provider: ^2.0.14
   image_picker: ^1.0.4
   permission_handler: ^10.2.0
-  record: ^5.0.4 # Menambahkan kembali record
+  record: ^5.0.4
   just_audio: ^0.9.36
   intl: ^0.18.0
   audio_waveforms: ^1.0.4
-  flutter_markdown: ^0.6.14 # Versi yang kompatibel dengan SDK 2.19
+  flutter_markdown: ^0.6.14 
 
 dev_dependencies:
   flutter_test:
@@ -28,4 +28,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/image/model1.png
-    - assets/image/model2.png
+    - assets/image/bg1.png
+    - assets/image/bg2.jpg

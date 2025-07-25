@@ -29,11 +29,11 @@ class _HomePageState extends State<HomePage> {
   };
 
   final Map<String, IconData> categoryIcons = {
-    'Interesting Idea': Icons.lightbulb_outline,
-    'Buying Something': Icons.shopping_cart_outlined,
-    'Goals': Icons.flag_outlined,
-    'Guidance': Icons.menu_book_outlined,
-    'Routine Tasks': Icons.check_box_outlined,
+    'Interesting Idea💡': Icons.lightbulb_outline,
+    'Buying Something🛒': Icons.shopping_cart_outlined,
+    'Goals✨': Icons.flag_outlined,
+    'Guidance📚': Icons.menu_book_outlined,
+    'Routine Tasks✅': Icons.check_box_outlined,
   };
 
   String _selectedSort = 'Date';
@@ -106,10 +106,10 @@ class _HomePageState extends State<HomePage> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             } else if (snapshot.hasError) {
-              return Center(
+              return const Center(
                 child: Text(
                   "Terjadi kesalahan: \${snapshot.error}",
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: Colors.white),
                 ),
               );
             } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
@@ -420,10 +420,10 @@ class _HomePageState extends State<HomePage> {
                               );
                             },
                             child: Container(
-                              padding: const EdgeInsets.all(14),
+                              padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color:
-                                    noteColor, // Gunakan warna yang sudah ditentukan
+                                color: const Color(
+                                    0xFF1E1E1E), // default dark card
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: Column(
@@ -434,7 +434,7 @@ class _HomePageState extends State<HomePage> {
                                     style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.black),
+                                        color: Colors.white),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -442,9 +442,14 @@ class _HomePageState extends State<HomePage> {
                                   Expanded(
                                     child: MarkdownBody(
                                       data: note.content,
-                                      styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-                                        p: const TextStyle(fontSize: 13, color: Colors.black87),
-                                        checkbox: const TextStyle(color: Colors.black87),
+                                      styleSheet: MarkdownStyleSheet.fromTheme(
+                                              Theme.of(context))
+                                          .copyWith(
+                                        p: const TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.white70),
+                                        checkbox: const TextStyle(
+                                            color: Colors.white70),
                                       ),
                                     ),
                                   ),
@@ -453,7 +458,25 @@ class _HomePageState extends State<HomePage> {
                                     DateFormat('MMM dd, yyyy')
                                         .format(note.createdAt),
                                     style: const TextStyle(
-                                        fontSize: 11, color: Colors.black54),
+                                        fontSize: 11, color: Colors.white54),
+                                  ),
+
+                                  const SizedBox(height: 4),
+
+                                  // Tambahkan label warna kategori di bawah tanggal
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: categoryColors[categoryName] ??
+                                          Colors.grey,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      categoryName,
+                                      style: const TextStyle(
+                                          fontSize: 10, color: Colors.black),
+                                    ),
                                   ),
                                 ],
                               ),
