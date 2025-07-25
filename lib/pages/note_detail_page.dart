@@ -31,6 +31,11 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   bool _isChanged = false;
   bool _isUndoing = false;
 
+  // State untuk mode seleksi hapus
+  bool _isSelectionMode = false;
+  bool _isImageSelected = false;
+  bool _isAudioSelected = false;
+
   @override
   void initState() {
     super.initState();
@@ -73,6 +78,60 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  void _enterSelectionMode() {
+    setState(() {
+      _isSelectionMode = true;
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _isSelectionMode = false;
+      _isImageSelected = false;
+      _isAudioSelected = false;
+    });
+  }
+
+  void _selectAll() {
+    setState(() {
+      _isImageSelected = _imageFile != null;
+      _isAudioSelected = _audioPath != null;
+    });
+  }
+
+  void _deleteSelectedItems() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Item?'),
+        content:
+            const Text('Apakah Anda yakin ingin menghapus item yang dipilih?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                if (_isImageSelected) {
+                  _imageFile = null;
+                }
+                if (_isAudioSelected) {
+                  _audioPath = null;
+                }
+                _isChanged = true;
+              });
+              _exitSelectionMode();
+              Navigator.pop(context);
+            },
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -135,21 +194,6 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     final title = _titleController.text.trim();
     final content = _descriptionController.text.trim();
 
-    final isTitleChanged = title != widget.note.title;
-    final isContentChanged = content != widget.note.content;
-    final isImageChanged = _imageFile?.path != widget.note.imagePath;
-    final isAudioChanged = _audioPath != widget.note.audioPath;
-
-    if (!isTitleChanged &&
-        !isContentChanged &&
-        !isImageChanged &&
-        !isAudioChanged) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak ada perubahan yang disimpan.')),
-      );
-      return;
-    }
-
     final updatedNote = Note(
       id: widget.note.id,
       title: title.isNotEmpty ? title : '(Tanpa Judul)',
@@ -171,12 +215,32 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      resizeToAvoidBottomInset: false,
-      appBar: AppBar(
+  AppBar _buildAppBar() {
+    if (_isSelectionMode) {
+      return AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: _exitSelectionMode,
+        ),
+        title: Text('${_isImageSelected || _isAudioSelected ? 1 : 0} Terpilih'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.select_all),
+            onPressed: _selectAll,
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete),
+            onPressed: _isImageSelected || _isAudioSelected
+                ? _deleteSelectedItems
+                : null,
+          ),
+        ],
+      );
+    } else {
+      return AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -200,7 +264,16 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
           ),
           const SizedBox(width: 8),
         ],
-      ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      resizeToAvoidBottomInset: false,
+      appBar: _buildAppBar(),
       body: SafeArea(
         child: Column(
           children: [
@@ -235,14 +308,38 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                       maxLines: null,
                     ),
                     if (_imageFile != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16.0),
-                        child: Image.file(_imageFile!),
+                      SelectableItem(
+                        isSelected: _isImageSelected,
+                        isSelectionMode: _isSelectionMode,
+                        onLongPress: _enterSelectionMode,
+                        onTap: () {
+                          if (_isSelectionMode) {
+                            setState(() {
+                              _isImageSelected = !_isImageSelected;
+                            });
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 16.0),
+                          child: Image.file(_imageFile!),
+                        ),
                       ),
                     if (_audioPath != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16.0),
-                        child: AudioPlayerWidget(audioPath: _audioPath!),
+                      SelectableItem(
+                        isSelected: _isAudioSelected,
+                        isSelectionMode: _isSelectionMode,
+                        onLongPress: _enterSelectionMode,
+                        onTap: () {
+                          if (_isSelectionMode) {
+                            setState(() {
+                              _isAudioSelected = !_isAudioSelected;
+                            });
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 16.0),
+                          child: AudioPlayerWidget(audioPath: _audioPath!),
+                        ),
                       ),
                   ],
                 ),
@@ -402,6 +499,51 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class SelectableItem extends StatelessWidget {
+  final Widget child;
+  final bool isSelected;
+  final bool isSelectionMode;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  const SelectableItem({
+    super.key,
+    required this.child,
+    required this.isSelected,
+    required this.isSelectionMode,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Stack(
+        children: [
+          child,
+          if (isSelectionMode)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withOpacity(0.5),
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: Checkbox(
+                    value: isSelected,
+                    onChanged: (value) => onTap?.call(),
+                    checkColor: Colors.black,
+                    activeColor: Colors.white,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
