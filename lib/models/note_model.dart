@@ -6,6 +6,7 @@ class Note {
   final String? imagePath;
   final String? audioPath;
   final DateTime createdAt;
+  final String? color; // Tambahkan properti warna
 
   Note({
     this.id,
@@ -15,6 +16,7 @@ class Note {
     this.imagePath,
     this.audioPath,
     required this.createdAt,
+    this.color, // Tambahkan di konstruktor
   });
 
   Map<String, dynamic> toMap() {
@@ -26,6 +28,7 @@ class Note {
       'imagePath': imagePath,
       'audioPath': audioPath,
       'createdAt': createdAt.toIso8601String(),
+      'color': color, // Tambahkan ke map
     };
   }
 
@@ -38,6 +41,7 @@ class Note {
       imagePath: map['imagePath'],
       audioPath: map['audioPath'],
       createdAt: DateTime.parse(map['createdAt']),
+      color: map['color'], // Ambil dari map
     );
   }
 }

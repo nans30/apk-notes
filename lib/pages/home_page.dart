@@ -1,3 +1,4 @@
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -375,8 +376,16 @@ class _HomePageState extends State<HomePage> {
                           final note = sortedNotes[index];
                           final categoryName =
                               categoryNames[note.categoryId] ?? 'Unknown';
-                          final color = categoryColors[categoryName] ??
-                              Colors.grey.shade300;
+
+                          // Logika baru untuk menentukan warna
+                          final Color noteColor;
+                          if (note.color != null) {
+                            noteColor = Color(int.parse(note.color!));
+                          } else {
+                            noteColor = categoryColors[categoryName] ??
+                                Colors.grey.shade300;
+                          }
+
                           final icon = categoryIcons[categoryName] ??
                               Icons.note_outlined;
 
@@ -413,7 +422,8 @@ class _HomePageState extends State<HomePage> {
                             child: Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: color,
+                                color:
+                                    noteColor, // Gunakan warna yang sudah ditentukan
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: Column(
@@ -430,12 +440,12 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                   const SizedBox(height: 10),
                                   Expanded(
-                                    child: Text(
-                                      note.content,
-                                      style: const TextStyle(
-                                          fontSize: 13, color: Colors.black87),
-                                      maxLines: 4,
-                                      overflow: TextOverflow.ellipsis,
+                                    child: MarkdownBody(
+                                      data: note.content,
+                                      styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                                        p: const TextStyle(fontSize: 13, color: Colors.black87),
+                                        checkbox: const TextStyle(color: Colors.black87),
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 10),

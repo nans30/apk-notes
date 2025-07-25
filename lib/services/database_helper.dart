@@ -21,7 +21,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'notes_database.db');
     return await openDatabase(
       path,
-      version: 2, // increment this if there's schema changes
+      version: 3, // Naikkan versi database ke 3
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -44,6 +44,10 @@ class DatabaseHelper {
     if (oldVersion < 2) {
       await _createNotesTable(db);
     }
+    if (oldVersion < 3) {
+      // Tambahkan kolom 'color' jika versi lama < 3
+      await db.execute('ALTER TABLE notes ADD COLUMN color TEXT');
+    }
   }
 
   Future<void> _createNotesTable(Database db) async {
@@ -57,6 +61,7 @@ class DatabaseHelper {
         imagePath TEXT,
         audioPath TEXT,
         createdAt TEXT NOT NULL,
+        color TEXT, // Tambahkan kolom color
         FOREIGN KEY (categoryId) REFERENCES categories (id) ON DELETE CASCADE
       )
     ''');
@@ -75,6 +80,8 @@ class DatabaseHelper {
       await db.insert('categories', {'name': name});
     }
   }
+
+  // ... (Sisa kode tetap sama)
 
   // Category CRUD
   Future<int> insertCategory(Category category) async {
