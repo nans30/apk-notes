@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -19,7 +18,7 @@ class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const NoteAppBar({
     super.key,
-    required this.backgroundColor,
+    required this.backgroundColor,     
     required this.isSelectionMode,
     required this.selectionCount,
     required this.onBack,
@@ -39,7 +38,7 @@ class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     if (isSelectionMode) {
       return AppBar(
-        backgroundColor: backgroundColor,
+        backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -60,7 +59,7 @@ class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
       );
     } else {
       return AppBar(
-        backgroundColor: backgroundColor,
+        backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(title, style: const TextStyle(fontSize: 18)),
@@ -79,7 +78,8 @@ class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
             onPressed: canRedo ? onRedo : null,
           ),
           IconButton(
-            icon: Icon(Icons.save, color: hasChanges ? Colors.white : Colors.grey),
+            icon: Icon(Icons.save,
+                color: hasChanges ? Colors.white : Colors.grey),
             onPressed: hasChanges ? onSave : null,
           ),
           const SizedBox(width: 8),

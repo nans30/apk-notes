@@ -25,6 +25,33 @@ class _AddNotePageState extends State<AddNotePage> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final Color primaryColor = const Color.fromARGB(255, 217, 215, 219);
+void _applyTextColor(Color color) {
+    final selection = _descriptionController.selection;
+    if (selection.isCollapsed) return;
+
+    final text = _descriptionController.text;
+    final selectedText = selection.textInside(text);
+
+    final hexColor =
+        '#${color.value.toRadixString(16).padLeft(8, '0').substring(2)}';
+    final coloredText = '<span style="color:$hexColor;">$selectedText</span>';
+
+    final newText =
+        text.replaceRange(selection.start, selection.end, coloredText);
+
+    _descriptionController.value = TextEditingValue(
+      text: newText,
+      selection:
+          TextSelection.collapsed(offset: selection.start + coloredText.length),
+    );
+
+    setState(() {
+      _isChanged = true;
+    });
+
+    Navigator.pop(context); // Tutup bottom sheet setelah memilih warna
+  }
+  
 
   File? _imageFile;
   String? _audioPath;
@@ -175,7 +202,8 @@ class _AddNotePageState extends State<AddNotePage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus Item?'),
-        content: const Text('Apakah Anda yakin ingin menghapus item yang dipilih?'),
+        content:
+            const Text('Apakah Anda yakin ingin menghapus item yang dipilih?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -251,16 +279,10 @@ class _AddNotePageState extends State<AddNotePage> {
       backgroundColor: Colors.transparent,
       builder: (context) {
         return ToolsBottomSheet(
-          onColorSelected: (color) {
-            setState(() {
-              _selectedColor = color;
-              _isChanged = true;
-            });
-            Navigator.pop(context);
-          },
+          onColorSelected: _applyTextColor,
           onInsertCheckbox: _insertCheckbox,
-          onFormatBold: () => _formatText('**'),
-          onFormatItalic: () => _formatText('*'),
+          onFormatBold: (wrapper) => _formatText(wrapper),
+          onFormatItalic: (wrapper) => _formatText(wrapper),
         );
       },
     );
@@ -269,10 +291,12 @@ class _AddNotePageState extends State<AddNotePage> {
   void _insertCheckbox() {
     final currentText = _descriptionController.text;
     final selection = _descriptionController.selection;
-    final newText = currentText.replaceRange(selection.start, selection.end, '- [ ] ${selection.textInside(currentText)}');
+    final newText = currentText.replaceRange(selection.start, selection.end,
+        '- [ ] ${selection.textInside(currentText)}');
     _descriptionController.value = TextEditingValue(
       text: newText,
-      selection: TextSelection.fromPosition(TextPosition(offset: selection.start + 6)),
+      selection:
+          TextSelection.fromPosition(TextPosition(offset: selection.start + 6)),
     );
     setState(() => _isChanged = true);
     Navigator.pop(context);
@@ -284,8 +308,9 @@ class _AddNotePageState extends State<AddNotePage> {
 
     final currentText = _descriptionController.text;
     final selectedText = selection.textInside(currentText);
-    final newText = currentText.replaceRange(selection.start, selection.end, '$wrapper$selectedText$wrapper');
-    
+    final newText = currentText.replaceRange(
+        selection.start, selection.end, '$wrapper$selectedText$wrapper');
+
     _descriptionController.value = TextEditingValue(
       text: newText,
       selection: TextSelection.fromPosition(
@@ -324,6 +349,7 @@ class _AddNotePageState extends State<AddNotePage> {
               child: NoteBody(
                 titleController: _titleController,
                 descriptionController: _descriptionController,
+                textColor: _selectedColor,
                 imageFile: _imageFile,
                 audioPath: _audioPath,
                 isRecording: _isRecording,

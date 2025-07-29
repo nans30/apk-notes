@@ -17,9 +17,9 @@ final Map<int, String> categoryNames = {
 };
 
 final Map<String, IconData> categoryIcons = {
-  'Interesting Idea': Icons.lightbulb_outline,
-  'Buying Something': Icons.shopping_cart_outlined,
-  'Goals': Icons.flag_outlined,
-  'Guidance': Icons.menu_book_outlined,
-  'Routine Tasks': Icons.task_alt_outlined,
+  'Interesting Idea💡': Icons.lightbulb_outline,
+  'Buying Something🛒': Icons.shopping_cart_outlined,
+  'Goals✨': Icons.flag_outlined,
+  'Guidance📚': Icons.menu_book_outlined,
+  'Routine Tasks✅': Icons.task_alt_outlined,
 };

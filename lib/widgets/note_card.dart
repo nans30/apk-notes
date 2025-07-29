@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:intl/intl.dart';
@@ -10,7 +9,8 @@ class NoteCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  const NoteCard({super.key, 
+  const NoteCard({
+    super.key,
     required this.note,
     required this.onTap,
     required this.onLongPress,
@@ -19,9 +19,10 @@ class NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final categoryName = categoryNames[note.categoryId] ?? 'Unknown';
-    final noteColor = note.color != null
-        ? Color(int.parse(note.color!))
-        : categoryColors[categoryName] ?? Colors.grey.shade300;
+
+    // Warna teks note (bukan background)
+    final textColor =
+        note.color != null ? Color(int.parse(note.color!)) : Colors.white;
 
     return GestureDetector(
       onTap: onTap,
@@ -29,7 +30,7 @@ class NoteCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E1E1E), // default dark card
+          color: const Color(0xFF1E1E1E), // Tetap dark background
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -37,10 +38,11 @@ class NoteCard extends StatelessWidget {
           children: [
             Text(
               note.title,
-              style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -48,23 +50,25 @@ class NoteCard extends StatelessWidget {
             Expanded(
               child: MarkdownBody(
                 data: note.content,
-                styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                    .copyWith(
-                  p: const TextStyle(fontSize: 13, color: Colors.white70),
-                  checkbox: const TextStyle(color: Colors.white70),
+                styleSheet:
+                    MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                  p: TextStyle(
+                      fontSize: 13, color: Colors.white.withOpacity(0.85)),
+                  checkbox: TextStyle(color: Colors.white.withOpacity(0.85)),
                 ),
               ),
             ),
             const SizedBox(height: 10),
             Text(
               DateFormat('MMM dd, yyyy').format(note.createdAt),
-              style: const TextStyle(fontSize: 11, color: Colors.white54),
+              style: TextStyle(
+                  fontSize: 11, color: Colors.white54.withOpacity(0.7)),
             ),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: noteColor,
+                color: categoryColors[categoryName] ?? Colors.grey.shade300,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(

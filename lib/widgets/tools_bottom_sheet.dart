@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 class ToolsBottomSheet extends StatelessWidget {
   final Function(Color) onColorSelected;
   final VoidCallback onInsertCheckbox;
-  final VoidCallback onFormatBold;
-  final VoidCallback onFormatItalic;
+final void Function(String wrapper) onFormatBold;
+final void Function(String wrapper) onFormatItalic;
 
   const ToolsBottomSheet({
     super.key,
@@ -36,8 +36,8 @@ class ToolsBottomSheet extends StatelessWidget {
             _ColorPicker(onColorSelected: onColorSelected),
             const Divider(color: Colors.grey, height: 20),
             _ToolButton(icon: Icons.check_box_outline_blank, label: 'Checklist', onTap: onInsertCheckbox),
-            _ToolButton(icon: Icons.format_bold, label: 'Bold', onTap: onFormatBold),
-            _ToolButton(icon: Icons.format_italic, label: 'Italic', onTap: onFormatItalic),
+            _ToolButton(icon: Icons.format_bold, label: 'Bold', onTap: () => onFormatBold('**')),
+            _ToolButton(icon: Icons.format_italic, label: 'Italic', onTap: () => onFormatItalic('_')),
           ],
         ),
       ),

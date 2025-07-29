@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:audio_waveforms/audio_waveforms.dart';
@@ -9,6 +8,7 @@ import 'package:memory_apk/widgets/selectable_item.dart';
 class NoteBody extends StatelessWidget {
   final TextEditingController titleController;
   final TextEditingController descriptionController;
+  final Color textColor;
   final File? imageFile;
   final String? audioPath;
   final bool isRecording;
@@ -24,6 +24,7 @@ class NoteBody extends StatelessWidget {
     super.key,
     required this.titleController,
     required this.descriptionController,
+    required this.textColor,
     this.imageFile,
     this.audioPath,
     required this.isRecording,
