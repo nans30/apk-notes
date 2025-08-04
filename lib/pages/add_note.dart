@@ -11,6 +11,7 @@ import 'package:memory_apk/widgets/note_app_bar.dart';
 import 'package:memory_apk/widgets/note_bottom_bar.dart';
 import 'package:memory_apk/widgets/note_body.dart';
 import 'package:memory_apk/widgets/tools_bottom_sheet.dart';
+import 'package:path/path.dart' as p;
 
 class AddNotePage extends StatefulWidget {
   final Category category;
@@ -25,40 +26,14 @@ class _AddNotePageState extends State<AddNotePage> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final Color primaryColor = const Color.fromARGB(255, 217, 215, 219);
-void _applyTextColor(Color color) {
-    final selection = _descriptionController.selection;
-    if (selection.isCollapsed) return;
-
-    final text = _descriptionController.text;
-    final selectedText = selection.textInside(text);
-
-    final hexColor =
-        '#${color.value.toRadixString(16).padLeft(8, '0').substring(2)}';
-    final coloredText = '<span style="color:$hexColor;">$selectedText</span>';
-
-    final newText =
-        text.replaceRange(selection.start, selection.end, coloredText);
-
-    _descriptionController.value = TextEditingValue(
-      text: newText,
-      selection:
-          TextSelection.collapsed(offset: selection.start + coloredText.length),
-    );
-
-    setState(() {
-      _isChanged = true;
-    });
-
-    Navigator.pop(context); // Tutup bottom sheet setelah memilih warna
-  }
-  
 
   File? _imageFile;
   String? _audioPath;
+  String? _backgroundImagePath; // State untuk background
+
   bool _isRecording = false;
   bool _isSaved = false;
   bool _isChanged = false;
-  Color _selectedColor = Colors.black;
 
   late final RecorderController _recorderController;
 
@@ -248,7 +223,7 @@ void _applyTextColor(Color color) {
       imagePath: _imageFile?.path,
       audioPath: _audioPath,
       createdAt: DateTime.now(),
-      color: _selectedColor.value.toString(),
+      backgroundImagePath: _backgroundImagePath, // Simpan path background
     );
 
     await DatabaseHelper.instance.insertNote(note);
@@ -279,7 +254,6 @@ void _applyTextColor(Color color) {
       backgroundColor: Colors.transparent,
       builder: (context) {
         return ToolsBottomSheet(
-          onColorSelected: _applyTextColor,
           onInsertCheckbox: _insertCheckbox,
           onFormatBold: (wrapper) => _formatText(wrapper),
           onFormatItalic: (wrapper) => _formatText(wrapper),
@@ -321,70 +295,200 @@ void _applyTextColor(Color color) {
     Navigator.pop(context);
   }
 
+  // --- Start of Background Picker ---
+  void _showBackgroundPicker() {
+    final defaultImages = [
+      'assets/image/bg1.png',
+      'assets/image/bg2.jpg',
+      'assets/image/model1.png',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Pilih Latar Belakang',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 100,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    // Tombol untuk memilih dari galeri
+                    _buildPickerItem(
+                      icon: Icons.photo_library,
+                      label: 'Galeri',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _pickBackgroundImageFromGallery();
+                      },
+                    ),
+                    // Tombol untuk menghapus background
+                     _buildPickerItem(
+                      icon: Icons.no_photography,
+                      label: 'Hapus',
+                      onTap: () {
+                        Navigator.pop(context);
+                        setState(() {
+                          _backgroundImagePath = null;
+                          _isChanged = true;
+                        });
+                      },
+                    ),
+                    // Daftar gambar default
+                    ...defaultImages.map((path) {
+                      return _buildPickerItem(
+                        imagePath: path,
+                        onTap: () {
+                          Navigator.pop(context);
+                          setState(() {
+                            _backgroundImagePath = path;
+                            _isChanged = true;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPickerItem({IconData? icon, String? label, String? imagePath, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 100,
+        margin: const EdgeInsets.only(right: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+          image: imagePath != null
+              ? DecorationImage(image: AssetImage(imagePath), fit: BoxFit.cover)
+              : null,
+        ),
+        child: (icon != null && label != null)
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 30),
+                  const SizedBox(height: 4),
+                  Text(label, style: const TextStyle(fontSize: 12)),
+                ],
+              )
+            : null,
+      ),
+    );
+  }
+
+  Future<void> _pickBackgroundImageFromGallery() async {
+    final pickedFile = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (pickedFile == null) return;
+
+    final appDir = await getApplicationDocumentsDirectory();
+    final fileName = p.basename(pickedFile.path);
+    final savedImage = await File(pickedFile.path).copy('${appDir.path}/$fileName');
+
+    setState(() {
+      _backgroundImagePath = savedImage.path;
+      _isChanged = true;
+    });
+  }
+  // --- End of Background Picker ---
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _selectedColor,
-      resizeToAvoidBottomInset: false,
-      appBar: NoteAppBar(
-        backgroundColor: _selectedColor,
-        isSelectionMode: _isSelectionMode,
-        selectionCount: (_isImageSelected ? 1 : 0) + (_isAudioSelected ? 1 : 0),
-        onBack: _handleBack,
-        onUndo: _undo,
-        onRedo: _redo,
-        onSave: _saveNote,
-        onExitSelectionMode: _exitSelectionMode,
-        onSelectAll: _selectAll,
-        onDeleteSelected: _deleteSelectedItems,
-        canUndo: _undoStack.length > 1,
-        canRedo: _redoStack.isNotEmpty,
-        hasChanges: _isChanged,
-        title: 'Add Note',
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: NoteBody(
-                titleController: _titleController,
-                descriptionController: _descriptionController,
-                textColor: _selectedColor,
-                imageFile: _imageFile,
-                audioPath: _audioPath,
-                isRecording: _isRecording,
-                recorderController: _recorderController,
-                isSelectionMode: _isSelectionMode,
-                isImageSelected: _isImageSelected,
-                isAudioSelected: _isAudioSelected,
-                onEnterSelectionMode: _enterSelectionMode,
-                onImageSelectionChange: (isSelected) {
-                  setState(() {
-                    _isImageSelected = isSelected;
-                  });
-                },
-                onAudioSelectionChange: (isSelected) {
-                  setState(() {
-                    _isAudioSelected = isSelected;
-                  });
-                },
+    BoxDecoration getPageDecoration() {
+      if (_backgroundImagePath != null && _backgroundImagePath!.isNotEmpty) {
+        final isAsset = _backgroundImagePath!.startsWith('assets/');
+        return BoxDecoration(
+          image: DecorationImage(
+            image: (isAsset
+                ? AssetImage(_backgroundImagePath!)
+                : FileImage(File(_backgroundImagePath!))) as ImageProvider,
+            fit: BoxFit.cover,
+          ),
+        );
+      } else {
+        return const BoxDecoration(color: Color(0xFF121212));
+      }
+    }
+
+    return Container(
+      decoration: getPageDecoration(),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        resizeToAvoidBottomInset: false,
+        appBar: NoteAppBar(
+          backgroundColor: Colors.black.withOpacity(0.3),
+          isSelectionMode: _isSelectionMode,
+          selectionCount: (_isImageSelected ? 1 : 0) + (_isAudioSelected ? 1 : 0),
+          onBack: _handleBack,
+          onUndo: _undo,
+          onRedo: _redo,
+          onSave: _saveNote,
+          onExitSelectionMode: _exitSelectionMode,
+          onSelectAll: _selectAll,
+          onDeleteSelected: _deleteSelectedItems,
+          canUndo: _undoStack.length > 1,
+          canRedo: _redoStack.isNotEmpty,
+          hasChanges: _isChanged,
+          title: 'Add Note',
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: NoteBody(
+                  titleController: _titleController,
+                  descriptionController: _descriptionController,
+                  imageFile: _imageFile,
+                  audioPath: _audioPath,
+                  isRecording: _isRecording,
+                  recorderController: _recorderController,
+                  isSelectionMode: _isSelectionMode,
+                  isImageSelected: _isImageSelected,
+                  isAudioSelected: _isAudioSelected,
+                  onEnterSelectionMode: _enterSelectionMode,
+                  onImageSelectionChange: (isSelected) {
+                    setState(() {
+                      _isImageSelected = isSelected;
+                    });
+                  },
+                  onAudioSelectionChange: (isSelected) {
+                    setState(() {
+                      _isAudioSelected = isSelected;
+                    });
+                  },
+                ),
               ),
-            ),
-            NoteBottomBar(
-              isRecording: _isRecording,
-              onRecord: () {
-                if (_isRecording) {
-                  _stopRecording();
-                } else {
-                  _startRecording();
-                }
-              },
-              onPickFromCamera: () => _pickImage(ImageSource.camera),
-              onPickFromGallery: () => _pickImage(ImageSource.gallery),
-              onShowTools: () => _showToolsBottomSheet(context),
-              primaryColor: primaryColor,
-            ),
-          ],
+              NoteBottomBar(
+                isRecording: _isRecording,
+                onRecord: () {
+                  if (_isRecording) {
+                    _stopRecording();
+                  } else {
+                    _startRecording();
+                  }
+                },
+                onPickFromCamera: () => _pickImage(ImageSource.camera),
+                onPickFromGallery: () => _pickImage(ImageSource.gallery),
+                onShowTools: () => _showToolsBottomSheet(context),
+                onShowBackgroundPicker: _showBackgroundPicker,
+                primaryColor: primaryColor,
+              ),
+            ],
+          ),
         ),
       ),
     );

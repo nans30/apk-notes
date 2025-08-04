@@ -7,6 +7,7 @@ class NoteBottomBar extends StatelessWidget {
   final VoidCallback onPickFromCamera;
   final VoidCallback onPickFromGallery;
   final VoidCallback onShowTools;
+  final VoidCallback onShowBackgroundPicker; // Callback baru
   final Color primaryColor;
 
   const NoteBottomBar({
@@ -16,6 +17,7 @@ class NoteBottomBar extends StatelessWidget {
     required this.onPickFromCamera,
     required this.onPickFromGallery,
     required this.onShowTools,
+    required this.onShowBackgroundPicker, // Tambahkan di constructor
     required this.primaryColor,
   });
 
@@ -29,7 +31,7 @@ class NoteBottomBar extends StatelessWidget {
         children: [
           _BottomNavIcon(
             icon: isRecording ? Icons.stop : Icons.mic_none,
-            label: isRecording ? 'Stop' : 'Voicechat',
+            label: isRecording ? 'Stop' : 'Voice',
             color: primaryColor,
             onTap: onRecord,
           ),
@@ -46,7 +48,13 @@ class NoteBottomBar extends StatelessWidget {
             onTap: onPickFromGallery,
           ),
           _BottomNavIcon(
-            icon: Icons.palette_outlined,
+            icon: Icons.image_outlined, // Ikon untuk background
+            label: 'Background',
+            color: primaryColor,
+            onTap: onShowBackgroundPicker, // Panggil callback baru
+          ),
+          _BottomNavIcon(
+            icon: Icons.brush_outlined, // Ikon baru untuk tools
             label: 'Tools',
             color: primaryColor,
             onTap: onShowTools,
@@ -74,14 +82,19 @@ class _BottomNavIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color),
-          const SizedBox(height: 4),
-          Text(label, style: TextStyle(color: color, fontSize: 12)),
-        ],
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(height: 4),
+            Text(label, style: TextStyle(color: color, fontSize: 12)),
+          ],
+        ),
       ),
     );
   }
 }
+

@@ -21,7 +21,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'notes_database.db');
     return await openDatabase(
       path,
-      version: 3, // Naikkan versi database ke 3
+      version: 4, // Naikkan versi database ke 4
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -41,12 +41,19 @@ class DatabaseHelper {
   }
 
   Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      await _createNotesTable(db);
-    }
-    if (oldVersion < 3) {
-      // Tambahkan kolom 'color' jika versi lama < 3
-      await db.execute('ALTER TABLE notes ADD COLUMN color TEXT');
+    if (oldVersion < 4) {
+      // Migrasi dari penggunaan 'color' ke 'backgroundImagePath'
+      var tableInfo = await db.rawQuery('PRAGMA table_info(notes)');
+      var hasColorColumn = tableInfo.any((col) => col['name'] == 'color');
+      var hasBgPathColumn = tableInfo.any((col) => col['name'] == 'backgroundImagePath');
+
+      if (hasColorColumn && !hasBgPathColumn) {
+        // Jika ada kolom 'color' tapi tidak ada 'backgroundImagePath', ganti namanya.
+        await db.execute('ALTER TABLE notes RENAME COLUMN color TO backgroundImagePath');
+      } else if (!hasColorColumn && !hasBgPathColumn) {
+        // Jika tidak ada keduanya, tambahkan kolom baru (kasus upgrade dari v2).
+        await db.execute('ALTER TABLE notes ADD COLUMN backgroundImagePath TEXT');
+      }
     }
   }
 
@@ -61,7 +68,7 @@ class DatabaseHelper {
         imagePath TEXT,
         audioPath TEXT,
         createdAt TEXT NOT NULL,
-        color TEXT, // Tambahkan kolom color
+        backgroundImagePath TEXT, // Ganti 'color' menjadi 'backgroundImagePath'
         FOREIGN KEY (categoryId) REFERENCES categories (id) ON DELETE CASCADE
       )
     ''');
