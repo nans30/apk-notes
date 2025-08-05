@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:memory_apk/models/note_model.dart';
 import 'package:memory_apk/pages/note_detail_page.dart';
 import 'package:memory_apk/widgets/note_card.dart';
-import 'package:local_auth/local_auth.dart';
+import 'package:memory_apk/services/local_auth_service.dart';
 
 class NoteGrid extends StatelessWidget {
   final List<Note> notes;
@@ -30,39 +30,9 @@ class NoteGrid extends StatelessWidget {
     required this.onToggleNoteSelection,
   });
 
-  Future<bool> _authenticate(BuildContext context) async {
-    final auth = LocalAuthentication();
-    try {
-      final isAvailable =
-          await auth.canCheckBiometrics && await auth.isDeviceSupported();
-      if (!isAvailable) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Biometrik tidak tersedia di perangkat ini')),
-        );
-        return false;
-      }
-
-      final authenticated = await auth.authenticate(
-        localizedReason: 'Silakan autentikasi untuk membuka catatan terkunci',
-        options: const AuthenticationOptions(
-          stickyAuth: true,
-          biometricOnly: false,
-        ),
-      );
-
-      return authenticated;
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Autentikasi gagal: $e')),
-      );
-      return false;
-    }
-  }
-
   void _onArchivePressed(BuildContext context, Note note) async {
     if (note.isLocked == 1) {
-      final isAuthenticated = await _authenticate(context);
+      final isAuthenticated = await LocalAuthService.authenticate();
       if (!isAuthenticated) return;
     }
 
@@ -108,7 +78,7 @@ class NoteGrid extends StatelessWidget {
               onToggleNoteSelection(note);
             } else {
               if (note.isLocked == 1) {
-                final isAuthenticated = await _authenticate(context);
+                final isAuthenticated = await LocalAuthService.authenticate();
                 if (!isAuthenticated) return;
               }
 

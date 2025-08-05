@@ -12,6 +12,7 @@ import 'package:memory_apk/widgets/note_bottom_bar.dart';
 import 'package:memory_apk/widgets/note_body.dart';
 import 'package:memory_apk/widgets/tools_bottom_sheet.dart';
 import 'package:path/path.dart' as p;
+import 'package:memory_apk/widgets/background_picker_sheet.dart';
 
 class NoteDetailPage extends StatefulWidget {
   final Note note;
@@ -287,94 +288,25 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
 
   // --- Start of Background Picker ---
   void _showBackgroundPicker() {
-    final defaultImages = [
-      'assets/image/bg1.png',
-      'assets/image/bg2.jpg',
-      'assets/image/model1.png',
-    ];
-
     showModalBottomSheet(
       context: context,
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Pilih Latar Belakang',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 100,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _buildPickerItem(
-                      icon: Icons.photo_library,
-                      label: 'Galeri',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _pickBackgroundImageFromGallery();
-                      },
-                    ),
-                     _buildPickerItem(
-                      icon: Icons.no_photography,
-                      label: 'Hapus',
-                      onTap: () {
-                        Navigator.pop(context);
-                        setState(() {
-                          _backgroundImagePath = null;
-                          _isChanged = true;
-                        });
-                      },
-                    ),
-                    ...defaultImages.map((path) {
-                      return _buildPickerItem(
-                        imagePath: path,
-                        onTap: () {
-                          Navigator.pop(context);
-                          setState(() {
-                            _backgroundImagePath = path;
-                            _isChanged = true;
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        return BackgroundPickerSheet(
+          onBackgroundSelected: (path) {
+            setState(() {
+              _backgroundImagePath = path;
+              _isChanged = true;
+            });
+          },
+          onPickFromGallery: _pickBackgroundImageFromGallery,
+          onRemoveBackground: () {
+            setState(() {
+              _backgroundImagePath = null;
+              _isChanged = true;
+            });
+          },
         );
       },
-    );
-  }
-
-  Widget _buildPickerItem({IconData? icon, String? label, String? imagePath, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 100,
-        margin: const EdgeInsets.only(right: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-          image: imagePath != null && _isValidPath(imagePath)
-              ? DecorationImage(image: AssetImage(imagePath), fit: BoxFit.cover)
-              : null,
-        ),
-        child: (icon != null && label != null)
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 30),
-                  const SizedBox(height: 4),
-                  Text(label, style: const TextStyle(fontSize: 12)),
-                ],
-              )
-            : null,
-      ),
     );
   }
 
