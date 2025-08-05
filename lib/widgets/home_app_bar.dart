@@ -1,8 +1,11 @@
-
 import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:flutter/services.dart';
 
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const HomeAppBar({super.key});
+  final VoidCallback onArchivePressed;
+
+  const HomeAppBar({super.key, required this.onArchivePressed});
 
   @override
   Widget build(BuildContext context) {
@@ -19,13 +22,18 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
           Text(
             'Your Notes',
             style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white),
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
         ],
       ),
       actions: [
+        IconButton(
+          icon: const Icon(Icons.archive, color: Colors.white),
+          onPressed: onArchivePressed, // ✅ menggunakan parameter
+        ),
         IconButton(
           icon: const Icon(Icons.search, color: Colors.white),
           onPressed: () {},

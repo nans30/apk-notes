@@ -21,7 +21,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'notes_database.db');
     return await openDatabase(
       path,
-      version: 4, // Naikkan versi database ke 4
+      version: 5, // Naikkan versi database ke 5
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -55,6 +55,9 @@ class DatabaseHelper {
         await db.execute('ALTER TABLE notes ADD COLUMN backgroundImagePath TEXT');
       }
     }
+    if (oldVersion < 5) {
+      await db.execute('ALTER TABLE notes ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0');
+    }
   }
 
   Future<void> _createNotesTable(Database db) async {
@@ -69,6 +72,7 @@ class DatabaseHelper {
         audioPath TEXT,
         createdAt TEXT NOT NULL,
         backgroundImagePath TEXT, // Ganti 'color' menjadi 'backgroundImagePath'
+        is_archived INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (categoryId) REFERENCES categories (id) ON DELETE CASCADE
       )
     ''');
@@ -156,6 +160,19 @@ class DatabaseHelper {
     Database db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       'notes',
+      where: 'is_archived = 0',
+      orderBy: 'createdAt DESC',
+    );
+    return List.generate(maps.length, (i) {
+      return Note.fromMap(maps[i]);
+    });
+  }
+
+  Future<List<Note>> getArchivedNotes() async {
+    Database db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'notes',
+      where: 'is_archived = 1',
       orderBy: 'createdAt DESC',
     );
     return List.generate(maps.length, (i) {
@@ -177,6 +194,16 @@ class DatabaseHelper {
     Database db = await database;
     return await db.delete(
       'notes',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> toggleArchiveStatus(int id, bool isArchived) async {
+    Database db = await database;
+    return await db.update(
+      'notes',
+      {'is_archived': isArchived ? 1 : 0},
       where: 'id = ?',
       whereArgs: [id],
     );

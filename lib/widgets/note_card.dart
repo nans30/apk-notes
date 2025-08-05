@@ -7,12 +7,14 @@ class NoteCard extends StatelessWidget {
   final Note note;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final VoidCallback onArchivePressed;
 
   const NoteCard({
     super.key,
     required this.note,
     required this.onTap,
     required this.onLongPress,
+    required this.onArchivePressed,
   });
 
   @override

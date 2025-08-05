@@ -6,7 +6,9 @@ class Note {
   final String? imagePath;
   final String? audioPath;
   final DateTime createdAt;
-  final String? backgroundImagePath; // Properti untuk path gambar latar belakang
+  final String? backgroundImagePath;
+  final bool isArchived;
+  final bool isLocked; // Tambahkan properti ini
 
   Note({
     this.id,
@@ -16,7 +18,9 @@ class Note {
     this.imagePath,
     this.audioPath,
     required this.createdAt,
-    this.backgroundImagePath, // Tambahkan di konstruktor
+    this.backgroundImagePath,
+    this.isArchived = false,
+    this.isLocked = false, // Tambahkan default
   });
 
   Map<String, dynamic> toMap() {
@@ -28,7 +32,9 @@ class Note {
       'imagePath': imagePath,
       'audioPath': audioPath,
       'createdAt': createdAt.toIso8601String(),
-      'backgroundImagePath': backgroundImagePath, // Tambahkan ke map
+      'backgroundImagePath': backgroundImagePath,
+      'is_archived': isArchived ? 1 : 0,
+      'is_locked': isLocked ? 1 : 0, // Tambahkan ke map
     };
   }
 
@@ -41,7 +47,9 @@ class Note {
       imagePath: map['imagePath'],
       audioPath: map['audioPath'],
       createdAt: DateTime.parse(map['createdAt']),
-      backgroundImagePath: map['backgroundImagePath'], // Ambil dari map
+      backgroundImagePath: map['backgroundImagePath'],
+      isArchived: map['is_archived'] == 1,
+      isLocked: map['is_locked'] == 1, 
     );
   }
 }
