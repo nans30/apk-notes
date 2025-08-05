@@ -21,7 +21,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'notes_database.db');
     return await openDatabase(
       path,
-      version: 5, // Naikkan versi database ke 5
+      version: 6, // Naikkan versi database ke 6
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -58,6 +58,9 @@ class DatabaseHelper {
     if (oldVersion < 5) {
       await db.execute('ALTER TABLE notes ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0');
     }
+    if (oldVersion < 6) {
+      await db.execute('ALTER TABLE notes ADD COLUMN is_locked INTEGER NOT NULL DEFAULT 0');
+    }
   }
 
   Future<void> _createNotesTable(Database db) async {
@@ -73,6 +76,7 @@ class DatabaseHelper {
         createdAt TEXT NOT NULL,
         backgroundImagePath TEXT, // Ganti 'color' menjadi 'backgroundImagePath'
         is_archived INTEGER NOT NULL DEFAULT 0,
+        is_locked INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (categoryId) REFERENCES categories (id) ON DELETE CASCADE
       )
     ''');
