@@ -16,6 +16,7 @@ class NoteBody extends StatelessWidget {
   final VoidCallback onEnterSelectionMode;
   final ValueChanged<bool> onImageSelectionChange;
   final ValueChanged<bool> onAudioSelectionChange;
+  final bool isReadOnly;
 
   const NoteBody({
     super.key,
@@ -31,6 +32,7 @@ class NoteBody extends StatelessWidget {
     required this.onEnterSelectionMode,
     required this.onImageSelectionChange,
     required this.onAudioSelectionChange,
+    this.isReadOnly = false,
   });
 
   @override
@@ -41,6 +43,7 @@ class NoteBody extends StatelessWidget {
         children: [
           TextField(
             controller: titleController,
+            readOnly: isReadOnly,
             style: const TextStyle(color: Colors.white, fontSize: 24),
             decoration: const InputDecoration.collapsed(
               hintText: 'Title',
@@ -51,6 +54,7 @@ class NoteBody extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: descriptionController,
+              readOnly: isReadOnly,
               style: const TextStyle(color: Colors.white),
               maxLines: null,
               decoration: const InputDecoration.collapsed(

@@ -15,7 +15,9 @@ import 'package:path/path.dart' as p;
 
 class NoteDetailPage extends StatefulWidget {
   final Note note;
-  const NoteDetailPage({super.key, required this.note});
+  final bool isReadOnly;
+
+  const NoteDetailPage({super.key, required this.note, this.isReadOnly = false});
 
   @override
   State<NoteDetailPage> createState() => _NoteDetailPageState();
@@ -228,6 +230,8 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Catatan berhasil disimpan')),
     );
+
+    Navigator.pop(context);
   }
   // --- End of Note Persistence ---
 
@@ -419,14 +423,14 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
           onBack: () => Navigator.pop(context),
           onUndo: _undo,
           onRedo: _redo,
-          onSave: _updateNote,
+          onSave: widget.isReadOnly ? null : _updateNote,
           onExitSelectionMode: _exitSelectionMode,
           onSelectAll: _selectAll,
           onDeleteSelected: _deleteSelectedItems,
-          canUndo: _undoStack.length > 1,
-          canRedo: _redoStack.isNotEmpty,
-          hasChanges: _isChanged,
-          title: 'Edit Note',
+          canUndo: !widget.isReadOnly && _undoStack.length > 1,
+          canRedo: !widget.isReadOnly && _redoStack.isNotEmpty,
+          hasChanges: !widget.isReadOnly && _isChanged,
+          title: widget.isReadOnly ? 'View Note' : 'Edit Note',
         ),
         body: SafeArea(
           child: Column(
@@ -449,23 +453,25 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                   onAudioSelectionChange: (isSelected) {
                     setState(() => _isAudioSelected = isSelected);
                   },
+                  isReadOnly: widget.isReadOnly,
                 ),
               ),
-              NoteBottomBar(
-                isRecording: _isRecording,
-                onRecord: () {
-                  if (_isRecording) {
-                    _stopRecording();
-                  } else {
-                    _startRecording();
-                  }
-                },
-                onPickFromCamera: () => _pickImage(ImageSource.camera),
-                onPickFromGallery: () => _pickImage(ImageSource.gallery),
-                onShowTools: () => _showToolsBottomSheet(context),
-                onShowBackgroundPicker: _showBackgroundPicker,
-                primaryColor: primaryColor,
-              ),
+              if (!widget.isReadOnly)
+                NoteBottomBar(
+                  isRecording: _isRecording,
+                  onRecord: () {
+                    if (_isRecording) {
+                      _stopRecording();
+                    } else {
+                      _startRecording();
+                    }
+                  },
+                  onPickFromCamera: () => _pickImage(ImageSource.camera),
+                  onPickFromGallery: () => _pickImage(ImageSource.gallery),
+                  onShowTools: () => _showToolsBottomSheet(context),
+                  onShowBackgroundPicker: _showBackgroundPicker,
+                  primaryColor: primaryColor,
+                ),
             ],
           ),
         ),

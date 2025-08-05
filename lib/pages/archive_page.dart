@@ -63,13 +63,14 @@ class _ArchivePageState extends State<ArchivePage> {
                   final note = snapshot.data![index];
                   return NoteCard(
                     note: note,
+                    isSelected: false,
                     onTap: () async {
                       final isAuthenticated = await LocalAuthService.authenticate();
                       if (isAuthenticated) {
                         await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => NoteDetailPage(note: note),
+                            builder: (_) => NoteDetailPage(note: note, isReadOnly: true),
                           ),
                         );
                         _refreshArchivedNotes();

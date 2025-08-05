@@ -7,7 +7,7 @@ class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onBack;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
-  final VoidCallback onSave;
+  final VoidCallback? onSave;
   final VoidCallback onExitSelectionMode;
   final VoidCallback onSelectAll;
   final VoidCallback onDeleteSelected;
@@ -18,13 +18,13 @@ class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const NoteAppBar({
     super.key,
-    required this.backgroundColor,     
+    required this.backgroundColor,
     required this.isSelectionMode,
     required this.selectionCount,
     required this.onBack,
     required this.onUndo,
     required this.onRedo,
-    required this.onSave,
+    this.onSave,
     required this.onExitSelectionMode,
     required this.onSelectAll,
     required this.onDeleteSelected,
@@ -77,11 +77,12 @@ class NoteAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: Icon(Icons.redo, color: canRedo ? Colors.white : Colors.grey),
             onPressed: canRedo ? onRedo : null,
           ),
-          IconButton(
-            icon: Icon(Icons.save,
-                color: hasChanges ? Colors.white : Colors.grey),
-            onPressed: hasChanges ? onSave : null,
-          ),
+          if (onSave != null)
+            IconButton(
+              icon: Icon(Icons.save,
+                  color: hasChanges ? Colors.white : Colors.grey),
+              onPressed: hasChanges ? onSave : null,
+            ),
           const SizedBox(width: 8),
         ],
       );

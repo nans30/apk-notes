@@ -8,6 +8,7 @@ class NoteCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback onArchivePressed;
+  final bool isSelected;
 
   const NoteCard({
     super.key,
@@ -15,6 +16,7 @@ class NoteCard extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     required this.onArchivePressed,
+    required this.isSelected,
   });
 
   @override
@@ -27,8 +29,11 @@ class NoteCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E1E1E), // Tetap dark background
+          color: const Color(0xFF1E1E1E),
           borderRadius: BorderRadius.circular(18),
+          border: isSelected
+              ? Border.all(color: Colors.blue, width: 2)
+              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

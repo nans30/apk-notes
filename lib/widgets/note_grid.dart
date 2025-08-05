@@ -11,6 +11,10 @@ class NoteGrid extends StatelessWidget {
   final Function(Note) onDelete;
   final Function(Note) onArchive;
   final Function() onRefresh;
+  final bool isSelectionMode;
+  final Set<Note> selectedNotes;
+  final VoidCallback onEnterSelectionMode;
+  final Function(Note) onToggleNoteSelection;
 
   const NoteGrid({
     super.key,
@@ -20,6 +24,10 @@ class NoteGrid extends StatelessWidget {
     required this.onDelete,
     required this.onArchive,
     required this.onRefresh,
+    required this.isSelectionMode,
+    required this.selectedNotes,
+    required this.onEnterSelectionMode,
+    required this.onToggleNoteSelection,
   });
 
   Future<bool> _authenticate(BuildContext context) async {
@@ -90,49 +98,32 @@ class NoteGrid extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final note = sortedNotes[index];
+        final isSelected = selectedNotes.contains(note);
 
         return NoteCard(
           note: note,
+          isSelected: isSelected,
           onTap: () async {
-            if (note.isLocked == 1) {
-              final isAuthenticated = await _authenticate(context);
-              if (!isAuthenticated) return;
-            }
+            if (isSelectionMode) {
+              onToggleNoteSelection(note);
+            } else {
+              if (note.isLocked == 1) {
+                final isAuthenticated = await _authenticate(context);
+                if (!isAuthenticated) return;
+              }
 
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => NoteDetailPage(note: note)),
-            );
-            onRefresh();
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => NoteDetailPage(note: note)),
+              );
+              onRefresh();
+            }
           },
           onLongPress: () {
-            showDialog(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Actions'),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.archive),
-                      title: const Text('Archive'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _onArchivePressed(context, note);
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.delete),
-                      title: const Text('Delete'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        onDelete(note);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
+            if (!isSelectionMode) {
+              onEnterSelectionMode();
+              onToggleNoteSelection(note);
+            }
           },
           onArchivePressed: () => _onArchivePressed(context, note),
         );
